@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # README.md ships in the chart package, so only the other docs are skipped.
+    paths-ignore: ["docs/**", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md"]
   workflow_call:
 
 permissions:
