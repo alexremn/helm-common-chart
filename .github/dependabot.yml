@@ -2,11 +2,16 @@ version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    assignees: [alexremn]
     schedule:
       interval: "weekly"
     commit-message:
       prefix: "ci"
     groups:
+      security-minor-patch:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
       github-actions:
         patterns:
           - "*"
