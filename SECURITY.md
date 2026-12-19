@@ -9,7 +9,7 @@ Use GitHub's private security-advisory flow:
 
 Or email the maintainers: `security@doneright.dev`.
 
-You will receive an acknowledgement within **5 business days**. Coordinated
+You will get an answer as early as possible, **within a week** at the latest. Coordinated
 disclosure timelines are negotiated per report — typically 30 to 90 days
 between acknowledgement and public disclosure depending on severity and
 mitigation availability.
