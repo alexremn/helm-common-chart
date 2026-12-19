@@ -8,7 +8,7 @@ home: https://github.com/alexremn/helm-common-chart
 sources:
   - https://github.com/alexremn/helm-common-chart
 maintainers:
-  - name: Alex Remniov
+  - name: Aleksandr Remniov
     url: https://remniov.com
 keywords:
   - common
