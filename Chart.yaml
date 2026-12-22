@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.9.0"
+version: "2.9.1"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -29,12 +29,22 @@ annotations:
     - name: Values reference
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
-    - kind: added
-      description: "chart.agentgatewaypolicy: one agentgateway.dev/v1alpha1 AgentgatewayPolicy per <component>.agentgatewayPolicies entry (the policy spec as is, plus optional annotations), for clusters whose Gateway API implementation is agentgateway. Without targetRefs or targetSelectors an entry targets every HTTPRoute chart.httproute renders for the component; on a component without a route that is a render error."
-    - kind: added
-      description: "chart.httproute passes a rule's name through, so a policy can target one rule by sectionName."
+    - kind: fixed
+      description: "unquoted numbers of 1000000 and above rendered in exponent form wherever the chart prints a scalar: env, ConfigMap and Secret data, annotations, labels, image tags, priorityClassName, KEDA trigger metadata. MAX_BYTES: 5000000 reached the container as \"5e+06\", and tag: 20241201 rendered 2.0241201e+07. They now render as written."
+    - kind: fixed
+      description: "a null under <component>.env or nativeSecrets.<name>.stringData shipped the literal \"<nil>\"; it now fails the render, as configs data has since 2.8.0. config.define with no value renders an empty string."
+    - kind: fixed
+      description: "podAnnotations, and the annotations of HPA, VPA, HTTPRoute, ServiceMonitor, PrometheusRule, AgentgatewayPolicy and volumeClaimTemplates, are now rendered as strings. An unquoted prometheus.io/port: 9090 used to be rejected by the API server."
+    - kind: fixed
+      description: "configs.<name>.fromFiles crashed the render when the config checksum was on (the default under deployTool: argocd), and binaryFromFiles always did. Pass \"Files\" .Files in the include dict; without it the render now says so."
+    - kind: fixed
+      description: "global.image as a string crashed the render although the schema allows it."
+    - kind: fixed
+      description: "KEDA triggers: enableTLS: false (redis) rendered \"true\", ignoreNullValues: false (prometheus) was dropped, and a per-trigger serverAddress was ignored in favour of global.prometheusEndpoint."
+    - kind: fixed
+      description: "secrets.<name>.generated rendered its template under spec, where ExternalSecret has no such field; it now renders under spec.target and merges with template, which wins. On upgrade the template therefore starts to apply to the target Secret."
     - kind: changed
-      description: "charts that set neither agentgatewayPolicies nor a rule name render exactly as before. A rules[].name that was already set used to be dropped and is now rendered."
+      description: "a per-component strategyMaxUnavailable: 0 or strategyMaxSurge: 0 is now honoured; it used to count as unset and render 25% / 1 or the global value. Consumers that already set 0 see their rollout strategy change on the next render, and a render where both resolve to 0, which Kubernetes rejects, fails."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
