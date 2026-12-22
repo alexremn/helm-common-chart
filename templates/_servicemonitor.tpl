@@ -33,8 +33,8 @@ metadata:
     {{- with $sm.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-  {{- with $sm.annotations }}
-  annotations: {{ toYaml . | nindent 4 }}
+  {{- if $sm.annotations }}
+  annotations: {{ include "common.annotations" $sm | trim | nindent 4 }}
   {{- end }}
 spec:
   selector:

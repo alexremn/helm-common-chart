@@ -1,0 +1,14 @@
+# MUST fail to render: a null env value would ship to every pod as "<nil>".
+name: env-nil-value
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/web
+    tag: "1.0.0"
+
+web:
+  ports:
+    http: 8080
+  env:
+    UNSET: null

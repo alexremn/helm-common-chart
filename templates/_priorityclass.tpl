@@ -29,7 +29,7 @@ metadata:
   annotations:
     {{- $ann | nindent 4 }}
   {{- end }}
-value: {{ required (printf "priorityClasses entry %q must set value" $name) $val.value }}
+value: {{ include "common.toString" (required (printf "priorityClasses entry %q must set value" $name) $val.value) }}
 globalDefault: {{ default false $val.globalDefault }}
 {{- with $val.description }}
 description: {{ . | quote }}

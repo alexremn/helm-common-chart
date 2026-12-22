@@ -106,9 +106,7 @@ Usage:
 {{- define "common.podAnnotations" -}}
 {{- if kindIs "map" . -}}
 {{- if hasKey . "podAnnotations" -}}
-{{- with .podAnnotations }}
-{{- . | toYaml }}
-{{- end }}
+{{- include "common.annotations" (dict "annotations" .podAnnotations) }}
 {{- end }}
 {{- end }}
 {{- end -}}
@@ -138,7 +136,7 @@ Usage:
 {{- $checksumDefault := eq (include "common.deployTool" $root) "argocd" -}}
 {{- $optIn := or (dig "rollOnConfigChange" false $component) (dig "global" "checksumAnnotations" $checksumDefault $values) -}}
 {{- if $optIn -}}
-{{- $ctx := dict "Values" $root.Values "Release" $root.Release "Chart" $root.Chart "cmp" $cmp -}}
+{{- $ctx := dict "Values" $root.Values "Release" $root.Release "Chart" $root.Chart "Files" $root.Files "cmp" $cmp -}}
 {{- $cm := include "chart.configmap" $ctx -}}
 {{- $bcm := include "chart.binaryconfigmap" $ctx -}}
 {{- $sec := "" -}}
@@ -523,13 +521,13 @@ securityContext:
   runAsNonRoot: {{ $secCtx.runAsNonRoot }}
   {{- end }}
   {{- if hasKey $secCtx "runAsUser" }}
-  runAsUser: {{ $secCtx.runAsUser }}
+  runAsUser: {{ include "common.toString" $secCtx.runAsUser }}
   {{- end }}
   {{- if hasKey $secCtx "runAsGroup" }}
-  runAsGroup: {{ $secCtx.runAsGroup }}
+  runAsGroup: {{ include "common.toString" $secCtx.runAsGroup }}
   {{- end }}
   {{- if hasKey $secCtx "fsGroup" }}
-  fsGroup: {{ $secCtx.fsGroup }}
+  fsGroup: {{ include "common.toString" $secCtx.fsGroup }}
   {{- end }}
   {{- if hasKey $secCtx "seccompProfile" }}
   seccompProfile:

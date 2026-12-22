@@ -280,6 +280,7 @@ Usage (shape b, legacy):
 {{- $rootValues := dict }}
 {{- $rootRelease := dict }}
 {{- $rootChart := dict }}
+{{- $cmp := default "<component>" .cmp }}
 {{- $isWrapped := and (hasKey . "Values") (hasKey . "Release") (hasKey . "Chart") (hasKey . "componentValues") }}
 {{- if $isWrapped }}
   {{- /* .Values is map[string]interface{} from chartutil; .componentValues
@@ -301,17 +302,17 @@ Usage (shape b, legacy):
 {{- $tplEnabled := eq (include "common.tpl.enabled" (dict "root" (dict "Values" $rootValues) "component" $componentValues)) "true" }}
 env:
 {{- range $key, $value := $componentValues.env }}
-{{- if kindIs "map" $value }}
-{{- if hasKey $value "valueFrom" }}
+{{- if and (kindIs "map" $value) (hasKey $value "valueFrom") }}
 - name: {{ $key }}
   valueFrom: {{ toYaml $value.valueFrom | nindent 4 }}
 {{- else }}
-- name: {{ $key }}
-  value: {{ if $tplEnabled }}{{ tpl (toString $value.value) $tplCtx | quote }}{{ else }}{{ toString $value.value | quote }}{{ end }}
+{{- if kindIs "map" $value }}{{ $value = $value.value }}{{ end }}
+{{- if kindIs "invalid" $value }}
+{{- fail (printf "%s.env.%s is null: an unset value would ship to every pod as the literal \"<nil>\". Set it to \"\" for an empty variable, or remove the key" $cmp $key) }}
 {{- end }}
-{{- else }}
+{{- $value = include "common.toString" $value }}
 - name: {{ $key }}
-  value: {{ if $tplEnabled }}{{ tpl (toString $value) $tplCtx | quote }}{{ else }}{{ toString $value | quote }}{{ end }}
+  value: {{ if $tplEnabled }}{{ tpl $value $tplCtx | quote }}{{ else }}{{ $value | quote }}{{ end }}
 {{- end }}
 {{- end }}
 {{- end }}

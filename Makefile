@@ -63,6 +63,8 @@ SMOKE_VARIANTS := generic werf-legacy image-resolution features profile-generic 
                   hooks-generic \
                   selector-labels selector-labels-component \
                   vct-stable-labels \
+                  string-coercion configs-from-files image-global-string \
+                  keda-trigger-options extsecret-generated \
                   helpers
 
 # Lint the smoke chart and render every value set. Used by CI.
@@ -120,7 +122,7 @@ golden-check: render-smoke
 
 # Negative render checks — these fixtures MUST fail (invalid input rejected).
 # Not part of SMOKE_VARIANTS (would break render-smoke / golden-check).
-NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target
+NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero
 
 lint-negative:
 	( cd $(SMOKE_DIR) && \

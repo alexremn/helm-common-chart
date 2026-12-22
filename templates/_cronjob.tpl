@@ -30,7 +30,7 @@ spec:
   successfulJobsHistoryLimit: {{ ternary 1 (int $successfulLimit) (kindIs "invalid" $successfulLimit) }}
   failedJobsHistoryLimit: {{ ternary 1 (int $failedLimit) (kindIs "invalid" $failedLimit) }}
   {{- with $componentValues.startingDeadlineSeconds }}
-  startingDeadlineSeconds: {{ . }}
+  startingDeadlineSeconds: {{ include "common.toString" . }}
   {{- end }}
   {{- with $componentValues.suspend }}
   suspend: {{ . }}
@@ -47,12 +47,12 @@ spec:
     {{- end }}
     spec:
       {{- with $componentValues.activeDeadlineSeconds }}
-      activeDeadlineSeconds: {{ . }}
+      activeDeadlineSeconds: {{ include "common.toString" . }}
       {{- end }}
       backoffLimit: {{ default 0 $componentValues.backoffLimit | int }}
       {{- /* 0 is meaningful (delete the Job as soon as it finishes): test for unset/null, not falsy. */}}
       {{- if not (kindIs "invalid" $componentValues.ttlSecondsAfterFinished) }}
-      ttlSecondsAfterFinished: {{ $componentValues.ttlSecondsAfterFinished }}
+      ttlSecondsAfterFinished: {{ include "common.toString" $componentValues.ttlSecondsAfterFinished }}
       {{- end }}
       {{- with $componentValues.podFailurePolicy }}
       podFailurePolicy: {{ toYaml . | nindent 8 }}

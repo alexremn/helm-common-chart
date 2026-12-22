@@ -93,12 +93,16 @@ spec:
         timezone: {{ default "Etc/UTC" .timezone | quote }}
         start: {{ .start | quote }}
         end: {{ .stop | quote }}
-        desiredReplicas: {{ .desiredReplicas | quote }}
+        {{- if not (kindIs "invalid" .desiredReplicas) }}
+        desiredReplicas: {{ include "common.toString" .desiredReplicas | quote }}
+        {{- end }}
   {{- else if eq .type "prometheus" }}
     - type: prometheus
       metadata:
-        serverAddress: {{ required "scaledObject.triggers[].type=prometheus requires global.prometheusEndpoint to be set" $.Values.global.prometheusEndpoint | quote }}
-        threshold: {{ .threshold | quote }}
+        serverAddress: {{ required "scaling.triggers[].type=prometheus requires serverAddress on the trigger, or global.prometheusEndpoint, to be set" (.serverAddress | default (dig "global" "prometheusEndpoint" "" (omit $.Values))) | quote }}
+        {{- if not (kindIs "invalid" .threshold) }}
+        threshold: {{ include "common.toString" .threshold | quote }}
+        {{- end }}
         {{- /* F2: scope tpl context to Values/Release/Chart + componentValues
                instead of leaking the full chart root via `$`. */}}
         {{- $tplEnabled := eq (include "common.tpl.enabled" (dict "root" $ "component" $componentValues)) "true" }}
@@ -109,19 +113,22 @@ spec:
         {{- with .unsafeSsl }}
         unsafeSsl: {{ . | quote }}
         {{- end }}
-        {{- with .ignoreNullValues }}
-        ignoreNullValues: {{ . | quote }}
+        {{- /* KEDA defaults to true, so an explicit false must survive. */}}
+        {{- if not (has .ignoreNullValues (list nil "")) }}
+        ignoreNullValues: {{ .ignoreNullValues | quote }}
         {{- end }}
   {{- else if eq .type "redis" }}
     - type: redis
       metadata:
         listName: {{ .listName | quote }}
-        listLength: {{ .listLength | quote }}
+        {{- if not (kindIs "invalid" .listLength) }}
+        listLength: {{ include "common.toString" .listLength | quote }}
+        {{- end }}
         addressFromEnv: {{ default "REDIS_HOST" .hostEnv | quote }}
         {{- /* KEDA's CRD types triggers[].metadata as map[string]string, so an
                unquoted `true` renders a YAML boolean and the API server rejects
                the whole ScaledObject. Every other key here is already quoted. */}}
-        enableTLS: {{ default "true" .enableTLS | quote }}
+        enableTLS: {{ ternary .enableTLS (default "true" .enableTLS) (kindIs "bool" .enableTLS) | quote }}
         usernameFromEnv: {{ default "REDIS_USERNAME" .usernameEnv | quote }}
         passwordFromEnv: {{ default "REDIS_PASSWORD" .passwordEnv | quote }}
         {{- with .dbIndex }}
@@ -130,18 +137,24 @@ spec:
   {{- else if eq .type "cpu" }}
     - type: cpu
       metadata:
-        value: {{ .value | quote }}
+        {{- if not (kindIs "invalid" .value) }}
+        value: {{ include "common.toString" .value | quote }}
+        {{- end }}
   {{- else if eq .type "memory" }}
     - type: memory
       metadata:
-        value: {{ .value | quote }}
+        {{- if not (kindIs "invalid" .value) }}
+        value: {{ include "common.toString" .value | quote }}
+        {{- end }}
   {{- else if eq .type "kafka" }}
     - type: kafka
       metadata:
         bootstrapServers: {{ .bootstrapServers | quote }}
         consumerGroup: {{ .consumerGroup | quote }}
         topic: {{ .topic | quote }}
-        lagThreshold: {{ .lagThreshold | quote }}
+        {{- if not (kindIs "invalid" .lagThreshold) }}
+        lagThreshold: {{ include "common.toString" .lagThreshold | quote }}
+        {{- end }}
         {{- with .offsetResetPolicy }}
         offsetResetPolicy: {{ . | quote }}
         {{- end }}
@@ -151,7 +164,7 @@ spec:
         queueName: {{ .queueName | quote }}
         host: {{ .host | quote }}
         {{- with .queueLength }}
-        queueLength: {{ . | quote }}
+        queueLength: {{ include "common.toString" . | quote }}
         {{- end }}
         {{- with .vhostName }}
         vhostName: {{ . | quote }}
@@ -160,7 +173,9 @@ spec:
     - type: {{ .type }}
       metadata:
       {{- range $key, $value := .metadata }}
-        {{ $key }}: {{ $value | quote }}
+        {{- if not (kindIs "invalid" $value) }}
+        {{ $key }}: {{ include "common.toString" $value | quote }}
+        {{- end }}
       {{- end }}
   {{- end }}
   {{- /* These are siblings of `type:` within the trigger sequence item, so they

@@ -1,0 +1,120 @@
+# Unquoted integers and booleans in fields Kubernetes types as strings. Helm
+# parses every number in a values file as a float, so 5000000 used to render as
+# "5e+06" (and an all-digit image tag as 2.0241201e+07), and a podAnnotations
+# port or boolean rendered unquoted, which the API server rejects.
+name: coercion-app
+environment: production
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: 20241201
+  annotations:
+    example.com/budget: 3000000
+
+configs:
+  limits:
+    data:
+      MAX_BYTES: 5000000
+      RATIO: 0.5
+      SMALL: 42
+      ENABLED: false
+
+nativeSecrets:
+  numeric:
+    stringData:
+      PIN: 12345678
+
+priorityClasses:
+  high:
+    value: 1000000
+
+prometheusRules:
+  rules:
+    annotations:
+      example.com/revision: 7
+    groups:
+      - name: g
+        rules:
+          - record: up:sum
+            expr: sum(up)
+
+web:
+  ports:
+    http: 8080
+    metrics: 9090
+  env:
+    MAX_BYTES: 5000000
+    FRACTION: 1234567.5
+    NESTED:
+      value: 2000000
+  annotations:
+    example.com/quota: 4000000
+  podAnnotations:
+    prometheus.io/scrape: true
+    prometheus.io/port: 9090
+    example.com/limit: 6000000
+  priorityClassName: 1000000
+  securityContext:
+    pod:
+      runAsUser: 1000660000
+      runAsGroup: 1000660000
+      fsGroup: 1000660000
+  scaling:
+    min: 1
+    max: 3
+    triggers:
+      - type: kafka
+        bootstrapServers: kafka:9092
+        consumerGroup: g
+        topic: t
+        lagThreshold: 1000000
+      # Unset keys are left out, so KEDA applies its defaults.
+      - type: kafka
+        bootstrapServers: kafka:9092
+        consumerGroup: g
+        topic: t2
+      - type: postgresql
+        metadata:
+          targetQueryValue: 2000000
+          host: null
+  vpa:
+    annotations:
+      example.com/n: 1
+  httpRoute:
+    annotations:
+      example.com/n: 1
+    parentRefs:
+      - name: external-gateway
+  agentgatewayPolicies:
+    cors:
+      annotations:
+        example.com/n: 1
+      traffic:
+        cors:
+          allowOrigins: ["https://example.com"]
+  serviceMonitor:
+    portName: metrics
+    annotations:
+      example.com/n: 1
+
+stateful:
+  ports:
+    http: 8081
+  persistence:
+    name: data
+    size: 5Gi
+    annotations:
+      example.com/n: 1
+  hpa:
+    kind: StatefulSet
+    maxReplicas: 3
+    annotations:
+      example.com/n: 1
+
+jobs:
+  run_task:
+    ttlSecondsAfterFinished: 2592000
+    activeDeadlineSeconds: 1209600
+    podAnnotations:
+      example.com/debug: true

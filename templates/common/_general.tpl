@@ -276,14 +276,14 @@ Usage: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "pr
   {{- $k := index $p 0 -}}
   {{- $claimed = append $claimed $k -}}
   {{- if hasKey $extra $k -}}
-    {{- $lines = append $lines (printf "%s: %s" $k (index $extra $k | toString | quote)) -}}
+    {{- $lines = append $lines (printf "%s: %s" $k (include "common.toString" (index $extra $k) | quote)) -}}
   {{- else -}}
     {{- $lines = append $lines (printf "%s: %s" $k (index $p 1)) -}}
   {{- end -}}
 {{- end -}}
 {{- range $k, $v := $extra -}}
   {{- if not (has $k $claimed) -}}
-    {{- $lines = append $lines (printf "%s: %s" $k ($v | toString | quote)) -}}
+    {{- $lines = append $lines (printf "%s: %s" $k (include "common.toString" $v | quote)) -}}
   {{- end -}}
 {{- end -}}
 {{ join "\n" $lines }}
@@ -345,7 +345,7 @@ Usage: {{ include "common.labels.matchLabels" (dict "svc" "my-service" "cmp" "we
   {{- if not (has $k $claimed) -}}
     {{- $claimed = append $claimed $k -}}
     {{- if hasKey $sel $k -}}
-      {{- $lines = append $lines (printf "%s: %s" $k (index $sel $k | toString | quote)) -}}
+      {{- $lines = append $lines (printf "%s: %s" $k (include "common.toString" (index $sel $k) | quote)) -}}
     {{- else -}}
       {{- $lines = append $lines (printf "%s: %s" $k (index $p 1)) -}}
     {{- end -}}
@@ -353,7 +353,7 @@ Usage: {{ include "common.labels.matchLabels" (dict "svc" "my-service" "cmp" "we
 {{- end -}}
 {{- range $k, $v := $sel -}}
   {{- if not (has $k $claimed) -}}
-    {{- $lines = append $lines (printf "%s: %s" $k ($v | toString | quote)) -}}
+    {{- $lines = append $lines (printf "%s: %s" $k (include "common.toString" $v | quote)) -}}
   {{- end -}}
 {{- end -}}
 {{ join "\n" $lines }}
@@ -401,7 +401,7 @@ Usage:
 {{- if hasKey . "annotations" -}}
 {{- with .annotations }}
 {{- $coerced := dict }}
-{{- range $k, $v := . }}{{- $_ := set $coerced $k ($v | toString) }}{{- end }}
+{{- range $k, $v := . }}{{- $_ := set $coerced $k (include "common.toString" $v) }}{{- end }}
 {{- toYaml $coerced }}
 {{- end }}
 {{- end }}
@@ -413,6 +413,24 @@ Usage:
 TEMPLATE UTILITY HELPERS
 =============================================================================
 */}}
+
+{{/*
+Stringify a scalar the way it was written in the values file.
+
+Helm parses every number in a values file as a float64, and Sprig's `toString`
+prints a float64 of 1000000 or more in exponent form: 5000000 reaches the
+container as "5e+06". `toJson` prints the plain digits. null becomes "", not
+the "<nil>" that `toString` returns.
+
+Usage: {{ include "common.toString" .Values.someValue | quote }}
+*/}}
+{{- define "common.toString" -}}
+{{- if kindIs "float64" . -}}
+{{- toJson . -}}
+{{- else if not (kindIs "invalid" .) -}}
+{{- toString . -}}
+{{- end -}}
+{{- end -}}
 
 {{/*
 Safely render a template with a default value.
@@ -512,15 +530,15 @@ Usage: {{ include "common.dbUrl" (dict "type" "postgres" "host" "db.example.com"
 {{- $host := .host }}
 {{- $port := .port }}
 {{- $name := .name }}
-{{- $user := .user }}
-{{- $password := .password }}
+{{- $user := include "common.toString" .user }}
+{{- $password := include "common.toString" .password }}
 {{- $options := default "" .options }}
 {{- if and $host $name }}
 {{- /* Build the host[:port] authority. Coerce the port with `toString` so an
        integer port (the natural YAML form) doesn't render as `%!s(int=5432)`,
        and omit the `:port` segment entirely when no port is supplied. */ -}}
 {{- $authority := $host }}
-{{- if $port }}{{- $authority = printf "%s:%s" $host ($port | toString) }}{{- end }}
+{{- if $port }}{{- $authority = printf "%s:%s" $host (include "common.toString" $port) }}{{- end }}
 {{- if and $user $password }}
 {{ printf "%s://%s:%s@%s/%s%s" $type $user $password $authority $name $options }}
 {{- else }}

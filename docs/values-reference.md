@@ -93,7 +93,7 @@ Pod-level scheduling and isolation. The pod `securityContext` is layered over th
 
 Keys: `volumes`, `volumeMounts`, `persistence`.
 
-`persistence` describes a PVC the chart creates and mounts. Volumes follow the standard k8s shape with conveniences for configMap / secret refs.
+`persistence` describes a PVC the chart creates (`chart.pvc`) and mounts: a map for one volume, a list for several. In the map form set `name`: without it the pod claims the PVC `data`, while `chart.pvc` creates one named after the component. `claimName` mounts a PVC of another name. Volumes follow the standard k8s shape with conveniences for configMap / secret refs.
 
 See: PVC behavior is exercised in profile and statefulset variants.
 
@@ -213,7 +213,14 @@ Keys: `configMap`, `secret`, `externalSecret`, `envFrom`.
 - `externalSecret` — `ExternalSecret` CRD (requires External Secrets Operator); references a remote backing store
 - `envFrom` — list of ConfigMap/Secret refs projected into container env
 
-A `null` value under `configs.<name>.data` fails the render (2.8.0); Helm keeps nulls that arrive from a values file or `--set`, and the alternative was shipping the literal `"<nil>"`.
+A `null` value under `configs.<name>.data` (2.8.0), `<cmp>.env` or `nativeSecrets.<name>.stringData` (both 2.9.1) fails the render; Helm keeps nulls that arrive from a values file or `--set`, and the alternative was shipping the literal `"<nil>"`. Use `""` for an empty value.
+
+**ConfigMaps from files.** `configs.<name>.fromFiles` and `binaryFromFiles` take globs relative to your chart and add each match under its base name. They read `.Files`, which the usual include dict does not carry, so pass it to `chart.configmap` and to every workload that checksums its config:
+
+```yaml
+{{ include "chart.configmap" (dict "Values" .Values "Release" .Release "Chart" .Chart "Files" .Files "cmp" "web") }}
+{{ include "chart.deployment" (dict "Values" .Values "Release" .Release "Chart" .Chart "Files" .Files "cmp" "web") }}
+```
 
 **Templating env values & Secret `stringData` (`tpl` opt-out).** By default, `<cmp>.env` values and native Secret `stringData` are rendered through Helm's `tpl` so consumers can interpolate (e.g. `"{{ .Release.Namespace }}"`). In multi-tenant setups where values come from untrusted sources, disable this to emit values verbatim:
 
@@ -716,7 +723,7 @@ Chart-wide values consumed across multiple templates. Each path is read via `dig
 | `global.security` | string | `minimal` | Chart-wide securityContext posture (`minimal` \| `generic`), independent of `profile`. See [Security posture](#security-posture). |
 | `global.name` | string | unset | Falls back to `app.name` / top-level `name` / `werf.name` / chart name. Used as the application identifier. |
 | `global.environment` | string | unset | Falls back to top-level `environment` / `env` / `werf.env` / `default`. Used as the deploy environment identifier. |
-| `global.image` | map | unset | Default image map (`repository`, `tag`, `pullPolicy`) used when a component does not set its own. |
+| `global.image` | map\|string | unset | Default image used when a component does not set its own: a map (`repository`, `tag`, `pullPolicy`) or a pre-formatted `repo:tag` string. |
 | `global.imagePullPolicy` | string | unset | Cluster-wide default pull policy fallback (after component-level, before `Always`/`IfNotPresent` heuristic). |
 | `global.imagePullSecrets` | list | unset | Image pull secrets appended to every pod spec after per-component `imagePullSecrets`. |
 | `global.hooks.enabled` | bool | unset | Enables Helm hook annotations on chart-managed `ConfigMap` and `ExternalSecret` resources. |
@@ -738,8 +745,8 @@ Chart-wide values consumed across multiple templates. Each path is read via `dig
 | `global.deployment.replicasOnCreationAnnotation` | string | unset (`""`) | Annotation key for the "replicas at first install" hint. Falls back to `werf.io/replicas-on-creation` under `deployTool: werf`; stays empty under `argocd` (seed `scaling.min` via `Application.spec.ignoreDifferences` instead) and `generic`. Set to a non-empty string to opt in outside of werf. |
 | `global.deployment.minReadySeconds` | int | unset (`10`) | Fallback `minReadySeconds` for every Deployment. Precedence: `<cmp>.minReadySeconds` > `global.deployment.minReadySeconds` > `10`. An explicit `0` at either level is honoured. Deployment only; StatefulSet and DaemonSet ignore it. |
 | `global.deployment.progressDeadlineSeconds` | int | unset (omitted) | Fallback `progressDeadlineSeconds` for every Deployment. Precedence: `<cmp>.progressDeadlineSeconds` > `global.deployment.progressDeadlineSeconds` > omitted (Kubernetes default `600`). A `0` at either level is treated as unset. |
-| `global.deployment.strategyMaxSurge` | int\|string | unset (`1`) | Fallback `rollingUpdate.maxSurge` for every `RollingUpdate` Deployment. Precedence: `<cmp>.strategyMaxSurge` > `global.deployment.strategyMaxSurge` > `1`. An explicit global `0` is honoured; a per-component `0` is treated as unset. |
-| `global.deployment.strategyMaxUnavailable` | int\|string | unset (`25%`) | Fallback `rollingUpdate.maxUnavailable` for every `RollingUpdate` Deployment. Precedence: `<cmp>.strategyMaxUnavailable` > `global.deployment.strategyMaxUnavailable` > `25%`. An explicit global `0` is honoured; a per-component `0` is treated as unset. |
+| `global.deployment.strategyMaxSurge` | int\|string | unset (`1`) | Fallback `rollingUpdate.maxSurge` for every `RollingUpdate` Deployment. Precedence: `<cmp>.strategyMaxSurge` > `global.deployment.strategyMaxSurge` > `1`. An explicit `0` is honoured at both levels (per component since 2.9.1). |
+| `global.deployment.strategyMaxUnavailable` | int\|string | unset (`25%`) | Fallback `rollingUpdate.maxUnavailable` for every `RollingUpdate` Deployment. Precedence: `<cmp>.strategyMaxUnavailable` > `global.deployment.strategyMaxUnavailable` > `25%`. An explicit `0` is honoured at both levels (per component since 2.9.1). Kubernetes rejects `maxUnavailable: 0` together with `maxSurge: 0`. |
 | `global.emitEnvironmentLabel` | bool | `true` | Emit `helm.sh/environment: <env>` label on all rendered resources. Set to `false` to opt out of this non-standard label. v3.0 will flip the default to `false`. |
 | `global.checksumAnnotations` | bool | dialect-dependent: `false` under `generic`/`werf`, `true` under `argocd` | Chart-wide opt-in to the `checksum/config` pod annotation (see "Roll pods on config change" under [Config & Secrets](#config--secrets)). |
 | `global.compat.legacySelectorLabels` | bool | `false` | **Deprecated**, removed in 3.0. Include `version`/`extraLabels` in `common.labels.matchLabels` / `common.affinities.pods.*` — a NO-OP for every chart-generated selector, since no chart.* template supplies those keys. Only affects a consumer template calling those helpers directly with `version`/`extraLabels` in context. Use `global.selectorLabels` instead. |

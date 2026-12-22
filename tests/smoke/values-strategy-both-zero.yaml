@@ -1,0 +1,16 @@
+# MUST fail to render: Kubernetes rejects maxUnavailable 0 with maxSurge 0. Here
+# a component 0 meets a chart-wide 0.
+name: strategy-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+  deployment:
+    strategyMaxUnavailable: 0
+
+web:
+  ports:
+    http: 8080
+  strategyMaxSurge: 0

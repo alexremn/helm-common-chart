@@ -270,7 +270,7 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 25%
+      maxUnavailable: 0
       maxSurge: 1
   selector:
     matchLabels:

@@ -112,7 +112,7 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/version: "7.8.9"
     spec:
-      priorityClassName: "1e+06"
+      priorityClassName: "1000000"
       containers:
         - name: web
           image: ghcr.io/example/web:1.0.0

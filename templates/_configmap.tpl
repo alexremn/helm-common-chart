@@ -102,7 +102,10 @@ data:
 {{- if kindIs "invalid" $value }}
 {{- fail (printf "configs.%s.data.%s is null: a ConfigMap value must be a string, and an unset one would ship to every pod as the literal \"<nil>\"" $name $key) }}
 {{- end }}
-  {{ $key }}: {{ if $tplEnabled }}{{ tpl (toString $value) $tplCtx | quote }}{{ else }}{{ toString $value | quote }}{{ end }}
+  {{ $key }}: {{ if $tplEnabled }}{{ tpl (include "common.toString" $value) $tplCtx | quote }}{{ else }}{{ include "common.toString" $value | quote }}{{ end }}
+{{- end }}
+{{- if and (or $val.fromFiles $val.binaryFromFiles) (not $.Files) }}
+{{- fail (printf "configs.%s: fromFiles/binaryFromFiles read files from your chart, so every chart.* include that renders or checksums this ConfigMap needs \"Files\" .Files in its dict" $name) }}
 {{- end }}
 {{- range $glob := $val.fromFiles | default list }}
 {{- range $path, $content := $.Files.Glob $glob }}
@@ -114,7 +117,7 @@ data:
 binaryData:
 {{- range $glob := $val.binaryFromFiles }}
 {{- range $path, $content := $.Files.Glob $glob }}
-  {{ base $path }}: {{ $content | b64enc | quote }}
+  {{ base $path }}: {{ $content | toString | b64enc | quote }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -140,7 +143,7 @@ data:
   {{- if kindIs "invalid" $value }}
   {{- fail (printf "%s.configmap.data.%s is null: a ConfigMap value must be a string, and an unset one would ship to every pod as the literal \"<nil>\"" $cmp $key) }}
   {{- end }}
-  {{ $key }}: {{ if $tplEnabled }}{{ tpl (toString $value) $tplCtx | quote }}{{ else }}{{ toString $value | quote }}{{ end }}
+  {{ $key }}: {{ if $tplEnabled }}{{ tpl (include "common.toString" $value) $tplCtx | quote }}{{ else }}{{ include "common.toString" $value | quote }}{{ end }}
   {{- end }}
 {{- end }}
 {{- end }}

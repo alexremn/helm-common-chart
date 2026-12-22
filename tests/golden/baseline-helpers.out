@@ -8,6 +8,7 @@ type: Opaque
 stringData:
   KEEP: "given"
   EMPTY: ""
+  ZERO: "0"
   BARE_KEEP: "given"
   BARE_EMPTY: ""
 ---
@@ -18,8 +19,10 @@ metadata:
   name: helper-probe
 data:
   GREETING: "hello"
+  FULL_NIL: ""
   BARE: "hello"
   BARE_NIL: ""
+  DB_URL: "postgres://app:12345678@db:5432/app"
   POOL_WORKERS: "15"
   POOL_CPU_MILLIS: "13"
   POOL_CPU_CORES: "18"

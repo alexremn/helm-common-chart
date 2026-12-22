@@ -199,7 +199,7 @@ Usage:
 {{- range $layer := (list $globalAnn $defaultsMap $ownAnn) -}}
   {{- range $k, $v := $layer -}}
     {{- if ne $k $syncOptKey -}}
-      {{- $_ := set $merged $k ($v | toString) -}}
+      {{- $_ := set $merged $k (include "common.toString" $v) -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}

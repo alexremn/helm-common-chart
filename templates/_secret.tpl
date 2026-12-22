@@ -49,7 +49,11 @@ stringData:
 {{- $tplCtx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "componentValues" $val }}
 {{- $tplEnabled := eq (include "common.tpl.enabled" (dict "root" $ "component" $val)) "true" }}
 {{- range $k, $v := . }}
-  {{ $k }}: {{ if $tplEnabled }}{{ tpl (toString $v) $tplCtx | quote }}{{ else }}{{ toString $v | quote }}{{ end }}
+{{- if kindIs "invalid" $v }}
+{{- fail (printf "nativeSecrets.%s.stringData.%s is null: an unset value would be stored as the literal \"<nil>\"" $name $k) }}
+{{- end }}
+{{- $v = include "common.toString" $v }}
+  {{ $k }}: {{ if $tplEnabled }}{{ tpl $v $tplCtx | quote }}{{ else }}{{ $v | quote }}{{ end }}
 {{- end }}
 {{- end }}
 {{- end }}
