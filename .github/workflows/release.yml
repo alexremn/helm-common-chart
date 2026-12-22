@@ -96,7 +96,13 @@ jobs:
           PKG: ${{ steps.package.outputs.pkg }}
         run: |
           set -euo pipefail
-          helm push "$PKG" "oci://ghcr.io/${REPO_OWNER}/charts" 2>&1 | tee /tmp/helm-push.log
+          # GHCR can fail a first push with "Tag ...: not found" right after the
+          # upload (2.8.1); the same push succeeds moments later.
+          for attempt in 1 2 3; do
+            if helm push "$PKG" "oci://ghcr.io/${REPO_OWNER}/charts" 2>&1 | tee /tmp/helm-push.log; then break; fi
+            if [ "$attempt" = 3 ]; then echo "helm push failed 3 times" >&2; exit 1; fi
+            sleep $((attempt * 10))
+          done
           digest="$(grep -oE 'sha256:[0-9a-f]{64}' /tmp/helm-push.log | head -n1)"
           if [ -z "$digest" ]; then
             echo "Failed to capture pushed digest from helm push output" >&2; exit 1
