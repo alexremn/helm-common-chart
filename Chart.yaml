@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.9.1"
+version: "2.10.0"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -29,22 +29,22 @@ annotations:
     - name: Values reference
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
-    - kind: fixed
-      description: "unquoted numbers of 1000000 and above rendered in exponent form wherever the chart prints a scalar: env, ConfigMap and Secret data, annotations, labels, image tags, priorityClassName, KEDA trigger metadata. MAX_BYTES: 5000000 reached the container as \"5e+06\", and tag: 20241201 rendered 2.0241201e+07. They now render as written."
-    - kind: fixed
-      description: "a null under <component>.env or nativeSecrets.<name>.stringData shipped the literal \"<nil>\"; it now fails the render, as configs data has since 2.8.0. config.define with no value renders an empty string."
-    - kind: fixed
-      description: "podAnnotations, and the annotations of HPA, VPA, HTTPRoute, ServiceMonitor, PrometheusRule, AgentgatewayPolicy and volumeClaimTemplates, are now rendered as strings. An unquoted prometheus.io/port: 9090 used to be rejected by the API server."
-    - kind: fixed
-      description: "configs.<name>.fromFiles crashed the render when the config checksum was on (the default under deployTool: argocd), and binaryFromFiles always did. Pass \"Files\" .Files in the include dict; without it the render now says so."
-    - kind: fixed
-      description: "global.image as a string crashed the render although the schema allows it."
-    - kind: fixed
-      description: "KEDA triggers: enableTLS: false (redis) rendered \"true\", ignoreNullValues: false (prometheus) was dropped, and a per-trigger serverAddress was ignored in favour of global.prometheusEndpoint."
-    - kind: fixed
-      description: "secrets.<name>.generated rendered its template under spec, where ExternalSecret has no such field; it now renders under spec.target and merges with template, which wins. On upgrade the template therefore starts to apply to the target Secret."
+    - kind: added
+      description: "env accepts a Kubernetes-style list, a StatefulSet updateStrategy accepts the full map (rollingUpdate.partition), and storageClass: \"-\" renders storageClassName: \"\"."
     - kind: changed
-      description: "a per-component strategyMaxUnavailable: 0 or strategyMaxSurge: 0 is now honoured; it used to count as unset and render 25% / 1 or the global value. Consumers that already set 0 see their rollout strategy change on the next render, and a render where both resolve to 0, which Kubernetes rejects, fails."
+      description: "map-form persistence on a Deployment or DaemonSet with a size but neither name nor claimName now fails the render: the pod claims the PVC data while chart.pvc creates one named after the component. Set claimName to the PVC that holds the data."
+    - kind: changed
+      description: "an unknown volumes[].type now fails the render; it used to produce a volume without a source, which Kubernetes treats as an emptyDir."
+    - kind: fixed
+      description: "networkPolicy: a named port whose component port sets only port (no containerPort) rendered an empty port, which allows every port; it now resolves, and an unresolvable one fails the render. An empty rule renders {} instead of null."
+    - kind: fixed
+      description: "affinity.podAntiAffinity.default matched the raw component key, so it did nothing for pods whose identity labels are overridden through selectorLabels or extraLabels. common.affinities.podAntiAffinity emitted a duplicate key and lost its zone term."
+    - kind: fixed
+      description: "podMonitor: an explicit false for filterRunning, followRedirects and honorTimestamps is honoured."
+    - kind: fixed
+      description: "a label set on a ServiceMonitor, PodMonitor, PrometheusRule or top-level NetworkPolicy, or a selectorMatchLabels entry of a PDB or PodMonitor, that repeats a chart label now overrides it instead of rendering the key twice."
+    - kind: fixed
+      description: "image.tag: \"\" falls back to appVersion, scaling.cooldownPeriod: 0 is honoured, CronJob names are cut to the 52 characters Kubernetes allows, common.labels works without .Release, and secrets.retrieve returns an empty string for a missing key."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
