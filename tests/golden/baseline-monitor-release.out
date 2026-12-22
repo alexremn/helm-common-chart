@@ -166,7 +166,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
-    release: kube-prometheus-stack
+    release: "kube-prometheus-stack"
 spec:
   groups:
     - name: web
@@ -188,7 +188,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
-    release: kube-prometheus-stack
+    release: "kube-prometheus-stack"
 spec:
   selector:
     matchLabels:

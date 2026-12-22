@@ -6,7 +6,7 @@ Resolves the active profile name and exposes a profile-keyed defaults map.
 Profiles let helpers swap previously-hardcoded literals for a lookup. The
 `generic` profile (default) ships vanilla K8s defaults. The `rails` profile
 is opt-in via `global.profile: rails` for charts upgrading from v1.x.
-`python` and `go` profiles cover other common runtimes. See docs/profiles.md.
+`python` and `go` profiles cover other common runtimes. See docs/values-reference.md#profiles.
 
 Security posture is a SEPARATE axis — see `common.security` below and the
 `global.security` flag (`minimal` | `generic`). Profiles no longer carry a

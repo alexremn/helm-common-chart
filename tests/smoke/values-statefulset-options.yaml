@@ -1,0 +1,21 @@
+# updateStrategy in map form (partition), and storageClass "-", which renders
+# storageClassName: "" (no dynamic provisioning).
+name: sts-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+stateful:
+  ports:
+    http: 8080
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 2
+  persistence:
+    name: data
+    size: 1Gi
+    storageClass: "-"

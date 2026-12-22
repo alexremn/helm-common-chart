@@ -51,7 +51,7 @@ spec:
     kind: Deployment
     {{- end }}
   pollingInterval: {{ default 30 $scaleConfig.pollingInterval }}
-  cooldownPeriod: {{ default 180 $scaleConfig.cooldownPeriod }}
+  cooldownPeriod: {{ ternary 180 $scaleConfig.cooldownPeriod (has $scaleConfig.cooldownPeriod (list nil "")) }}
   minReplicaCount: {{ dig "min" 1 $scaleConfig }}
   maxReplicaCount: {{ dig "max" 1 $scaleConfig }}
   {{- if hasKey $scaleConfig "idleReplicaCount" }}

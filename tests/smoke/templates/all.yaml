@@ -73,6 +73,31 @@
 {{- if and $hasStateful (hasKey (index .Values "stateful") "hpa") }}
 {{ include "chart.hpa" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "stateful") }}
 {{- end }}
+{{- if hasKey .Values "unset_options" }}
+{{ include "chart.podmonitor" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "unset-options") }}
+{{- end }}
+{{- if .Values.longCronJob }}
+{{ include "chart.cronjob" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "a-very-long-cronjob-component-name-that-exceeds-the-fifty-two-limit") }}
+{{- end }}
+{{- if .Values.affinityProbe }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: affinity-probe
+data:
+  ANTI: |
+    {{- include "common.affinities.podAntiAffinity" (dict "component" "web" "context" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web")) | nindent 4 }}
+  ANTI_ROOT: |
+    {{- include "common.affinities.podAntiAffinity" (dict "component" "worker-general" "context" $) | nindent 4 }}
+  HARD: |
+    {{- include "common.affinities.pods" (dict "type" "hard" "component" "web" "extraMatchLabels" (dict "app.kubernetes.io/name" "other" "shard" 1) "context" $) | nindent 4 }}
+  COMPLETE: |
+    {{- include "common.affinities.complete" (dict "component" "web" "nodeKey" "role" "nodeValues" (list "worker") "context" $) | nindent 4 }}
+{{- end }}
+{{- if .Values.renderWebPvc }}
+{{ include "chart.pvc" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web") }}
+{{- end }}
 {{- if and $hasWeb (hasKey (index .Values "web") "vpa") }}
 {{ include "chart.vpa" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web") }}
 {{- end }}
@@ -153,6 +178,7 @@ type: Opaque
 stringData:
   {{ include "secrets.define" (dict "root" $ "name" "helper-probe" "key" "KEEP" "value" "given" "generate" false "ns" .Release.Namespace) }}
   {{ include "secrets.define" (dict "root" $ "name" "helper-probe" "key" "EMPTY" "generate" false "ns" .Release.Namespace) }}
+  {{ include "secrets.retrieve" (dict "root" $ "name" "absent" "key" "RETRIEVED" "ns" .Release.Namespace) }}
   {{ include "secrets.define" (dict "root" $ "name" "helper-probe" "key" "ZERO" "value" 0 "ns" .Release.Namespace) }}
   BARE_KEEP: {{ include "secrets.define" (dict "root" $ "name" "helper-probe" "key" "KEEP" "value" "given" "type" "value" "generate" false "ns" .Release.Namespace) | quote }}
   BARE_EMPTY: {{ include "secrets.define" (dict "root" $ "name" "helper-probe" "key" "EMPTY" "type" "value" "generate" false "ns" .Release.Namespace) | quote }}
@@ -170,6 +196,7 @@ data:
   DEPLOY_TOOL: {{ include "common.deployTool" (dict "Values" nil) | quote }}
   DEPLOY_TOOL_WERF_NULL: {{ include "common.deployTool" (dict "Values" (dict "werf" nil)) | quote }}
   TPL_ENABLED: {{ include "common.tpl.enabled" (dict "component" (dict)) | quote }}
+  LABELS: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "prod" "Values" .Values) | quote }}
   LIFECYCLE: {{ include "common.annotations.lifecycle" (dict "timeout" "5m") | quote }}
   POD_SECURITY: {{ include "common.pod.securityContext" (dict "runAsUser" 1000) | quote }}
 {{- end }}

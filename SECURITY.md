@@ -56,9 +56,10 @@ instead):
 - Set `global.security: generic` to enable the hardened container
   `securityContext` (`runAsNonRoot`, `allowPrivilegeEscalation: false`,
   `readOnlyRootFilesystem`, `capabilities.drop: [ALL]`). The default posture is
-  `minimal` (no enforced container hardening) — profiles no longer imply a
-  securityContext.
-- Pin chart version: `version: "2.0.x"` (drop `^` to fully pin a patch).
+  `minimal`, which sets only `allowPrivilegeEscalation: false`,
+  `capabilities.drop: [ALL]` and the `RuntimeDefault` seccomp profile —
+  profiles no longer imply a securityContext.
+- Pin chart version: `version: "~2.10.0"` for patches only, or an exact version.
 - Verify OCI artifact digest in CI: `helm pull oci://ghcr.io/alexremn/charts/common --version <ver>` and compare to the digest published on the GitHub Release page.
 - Override `serviceAccount.automount: true` explicitly only for workloads
   that call the Kubernetes API. The library default is `false` since v2.0.0.

@@ -1,0 +1,22 @@
+# env as a Kubernetes-style list: same handling as the map form, order kept.
+name: env-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+web:
+  ports:
+    http: 8080
+  env:
+    - name: ZED
+      value: "{{ .Release.Name }}"
+    - name: COUNT
+      value: 5000000
+    - name: EMPTY
+    - name: POD_IP
+      valueFrom:
+        fieldRef:
+          fieldPath: status.podIP

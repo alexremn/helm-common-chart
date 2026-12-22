@@ -1,0 +1,38 @@
+# A named port given as {port: N} (no containerPort) must resolve to N: an
+# empty port allows every port. An empty rule ({}) allows everything and must
+# render as {}, and labels may override a chart label without duplicating it.
+name: np-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+web:
+  ports:
+    http:
+      port: 8080
+    admin:
+      containerPort: 9000
+      servicePort: 80
+  networkPolicy:
+    policyTypes: [Ingress, Egress]
+    ingress:
+      - ports:
+          - port: http
+          - port: admin
+    egress:
+      - {}
+  pdb:
+    maxUnavailable: 1
+    selectorMatchLabels:
+      app.kubernetes.io/component: other
+      tier: front
+
+networkPolicies:
+  shared:
+    labels:
+      app.kubernetes.io/name: shared
+      team: 2024
+    podSelector: {}

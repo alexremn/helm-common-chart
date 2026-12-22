@@ -1,0 +1,21 @@
+# The legacy podAntiAffinity default together with overridden identity labels.
+# The terms must match the labels the pods carry, not the raw component key.
+name: affinity-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+  extraLabels:
+    helm.sh/environment: development
+
+web:
+  ports:
+    http: 8080
+  selectorLabels:
+    app.kubernetes.io/name: renamed-app
+    app.kubernetes.io/component: general
+  affinity:
+    podAntiAffinity:
+      default: true

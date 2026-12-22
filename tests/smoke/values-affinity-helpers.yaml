@@ -1,0 +1,18 @@
+# common.affinities.* called directly by a consumer template: one preferred
+# list with both spread terms, and no label key twice.
+name: affinity-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+affinityProbe: true
+
+web:
+  ports:
+    http: 8080
+
+worker_general:
+  selectorLabels:
+    app.kubernetes.io/component: general

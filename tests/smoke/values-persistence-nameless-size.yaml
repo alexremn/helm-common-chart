@@ -1,0 +1,16 @@
+# MUST fail to render: chart.pvc creates the PVC "web" while the pod would mount
+# the PVC "data". Only the consumer knows which of the two holds the data.
+name: persistence-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+web:
+  ports:
+    http: 8080
+  persistence:
+    size: 1Gi
+    mountPath: /data

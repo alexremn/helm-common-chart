@@ -1,0 +1,14 @@
+# Kubernetes rejects a CronJob name over 52 characters (it appends 11 to name
+# each Job).
+name: cron-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+longCronJob: true
+
+cronjobs:
+  a_very_long_cronjob_component_name_that_exceeds_the_fifty_two_limit:
+    schedule: "0 * * * *"

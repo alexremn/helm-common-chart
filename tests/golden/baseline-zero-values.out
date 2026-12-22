@@ -1236,7 +1236,7 @@ spec:
     name: zv-scaled-zero
     kind: Deployment
   pollingInterval: 30
-  cooldownPeriod: 180
+  cooldownPeriod: 0
   minReplicaCount: 1
   maxReplicaCount: 3
   advanced:

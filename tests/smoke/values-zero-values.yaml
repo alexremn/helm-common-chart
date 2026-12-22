@@ -17,6 +17,7 @@ global:
 #                             profile; other profiles pass tolerations through toYaml)
 #   ttlSecondsAfterFinished 0 -> delete the Job as soon as it finishes
 #   scaling.fallback 0     -> KEDA falls back to 0 replicas, not 1
+#   scaling.cooldownPeriod 0 -> scale to zero at once, not after 180s
 
 zv_deploy_zero:
   strategyMaxUnavailable: 0
@@ -89,6 +90,7 @@ zv_scaled_zero:
     min: 1
     max: 3
     fallback: 0
+    cooldownPeriod: 0
     triggers:
       - type: cron
         timezone: UTC
@@ -98,6 +100,7 @@ zv_scaled_zero:
 zv_scaled_unset:
   scaling:
     min: 1
+    cooldownPeriod: "" # counts as unset
     max: 3
     triggers:
       - type: cron

@@ -267,7 +267,9 @@ Usage: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "pr
        Secret, no `helm history`, no `helm rollback` — so claiming Helm here
        misleads operators and cleanup tooling. Consumers who need the label
        stable across a mixed werf/ArgoCD fleet override it via extraLabels. */ -}}
-{{- $pairs = append $pairs (list "app.kubernetes.io/managed-by" (ternary "argocd" (.Release.Service | default "Helm") (eq (include "common.deployTool" .) "argocd"))) -}}
+{{- $service := "Helm" -}}
+{{- with .Release }}{{- $service = .Service | default "Helm" }}{{- end -}}
+{{- $pairs = append $pairs (list "app.kubernetes.io/managed-by" (ternary "argocd" $service (eq (include "common.deployTool" .) "argocd"))) -}}
 {{- with $version }}{{- $pairs = append $pairs (list "app.kubernetes.io/version" (. | quote)) }}{{- end -}}
 
 {{- $lines := list -}}
@@ -357,6 +359,20 @@ Usage: {{ include "common.labels.matchLabels" (dict "svc" "my-service" "cmp" "we
   {{- end -}}
 {{- end -}}
 {{ join "\n" $lines }}
+{{- end -}}
+
+{{/*
+common.labels.matchLabels with extra labels merged over it, so a key given in
+both is emitted once (the extra one wins).
+Usage: {{ include "common.labels.matchLabelsWith" (dict "context" $labelCtx "extra" $cfg.selectorMatchLabels) }}
+*/}}
+{{- define "common.labels.matchLabelsWith" -}}
+{{- $labels := include "common.labels.matchLabels" .context -}}
+{{- if .extra -}}
+{{- include "common.annotations" (dict "annotations" (mergeOverwrite (fromYaml $labels) .extra)) -}}
+{{- else -}}
+{{- $labels -}}
+{{- end -}}
 {{- end -}}
 
 {{/*

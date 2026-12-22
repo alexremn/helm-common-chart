@@ -6,11 +6,14 @@ global:
     repository: ghcr.io/example/web
     tag: "1.0.0"
 
-# Map-form persistence WITHOUT a `name` key. The volumes side defaults to
-# "data" but common.volumeMounts.spec hard-fails on the required name.
+# Map-form persistence WITHOUT a `name` key. The volume is called "data";
+# claimName points it at the PVC chart.pvc renders, named after the component.
+renderWebPvc: true
+
 web:
   ports:
     http: 8080
   persistence:
     size: 5Gi
+    claimName: web
     mountPath: /var/data

@@ -911,10 +911,7 @@
           ]
         },
         "envFrom": {
-          "type": [
-            "object",
-            "array"
-          ]
+          "type": "object"
         },
         "envRaw": {
           "type": "boolean"

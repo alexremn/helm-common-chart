@@ -1,0 +1,32 @@
+# Explicit false on options whose Prometheus Operator default is true, and
+# labels that repeat a chart-emitted key.
+name: pm-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+  monitoring:
+    releaseLabel: kube-prometheus-stack
+
+web:
+  ports:
+    metrics: 9090
+  podMonitor:
+    filterRunning: false
+    followRedirects: false
+    honorTimestamps: false
+    labels:
+      release: own-stack
+    selectorMatchLabels:
+      app.kubernetes.io/component: other
+
+# An empty string counts as unset, so the defaults apply.
+unset_options:
+  ports:
+    metrics: 9090
+  podMonitor:
+    filterRunning: ""
+    followRedirects: ""
+    honorTimestamps: ""

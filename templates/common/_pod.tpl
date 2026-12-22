@@ -635,6 +635,8 @@ volumes:
       {{- with $volume.volumeAttributes }}
       volumeAttributes: {{ toYaml . | nindent 8 }}
       {{- end }}
+{{- else }}
+{{- fail (printf "volume %q has unknown type %q. Valid types: pvc (default), secret, config, emptyDir, hostPath, csi. A pod whose only volumes are of another kind can set extraPodConfig.volumes instead" $volume.name $volume.type) }}
 {{- end }}
 {{- end }}
 {{- end }}

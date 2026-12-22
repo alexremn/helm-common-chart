@@ -8,6 +8,7 @@ type: Opaque
 stringData:
   KEEP: "given"
   EMPTY: ""
+  RETRIEVED: ""
   ZERO: "0"
   BARE_KEEP: "given"
   BARE_EMPTY: ""
@@ -42,5 +43,6 @@ data:
   DEPLOY_TOOL: "generic"
   DEPLOY_TOOL_WERF_NULL: "werf"
   TPL_ENABLED: "true"
+  LABELS: "app.kubernetes.io/name: my-service\napp.kubernetes.io/component: web\nhelm.sh/environment: \"prod\"\napp.kubernetes.io/managed-by: Helm"
   LIFECYCLE: ""
   POD_SECURITY: "\nsecurityContext:\n  runAsUser: 1000\n  seccompProfile:\n    type: RuntimeDefault"
