@@ -87,7 +87,7 @@ jobs:
           path: |
             /usr/local/bin/kubeconform
             /usr/local/bin/kube-linter
-          key: validation-tools-kubeconform-v0.7.0-kube-linter-v0.8.3-linux-amd64
+          key: validation-tools-linux-amd64-${{ hashFiles('.github/workflows/ci.yml') }}
 
       - name: Install kubeconform
         if: steps.cache-validation-tools.outputs.cache-hit != 'true'
