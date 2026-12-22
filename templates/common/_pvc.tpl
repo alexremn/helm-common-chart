@@ -15,7 +15,8 @@ resources:
   requests:
     storage: {{ required "Volume size is required" .size | quote }}
 {{- with .storageClass }}
-storageClassName: {{ . }}
+{{- /* "-" is the Helm idiom for an explicit empty class: no dynamic provisioning. */}}
+storageClassName: {{ if eq . "-" }}""{{ else }}{{ . }}{{ end }}
 {{- end }}
 {{- with .selector }}
 selector:

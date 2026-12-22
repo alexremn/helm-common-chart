@@ -1,0 +1,19 @@
+# MUST fail to render: the named port has no container port number, and an
+# empty port in a NetworkPolicy allows every port.
+name: np-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+web:
+  ports:
+    http:
+      servicePort: 80
+      targetPort: 8080
+  networkPolicy:
+    ingress:
+      - ports:
+          - port: http

@@ -301,7 +301,13 @@ Usage (shape b, legacy):
        via `<cmp>.envRaw: true` to emit values verbatim (no injection). */ -}}
 {{- $tplEnabled := eq (include "common.tpl.enabled" (dict "root" (dict "Values" $rootValues) "component" $componentValues)) "true" }}
 env:
+{{- /* The Kubernetes list form is normalized to the map form's (key, value) pairs. */ -}}
+{{- $isList := kindIs "slice" $componentValues.env }}
 {{- range $key, $value := $componentValues.env }}
+{{- if $isList }}
+{{- $key = required (printf "%s.env: every list entry requires a name" $cmp) $value.name }}
+{{- if not (or (hasKey $value "value") (hasKey $value "valueFrom")) }}{{ $value = "" }}{{ end }}
+{{- end }}
 {{- if and (kindIs "map" $value) (hasKey $value "valueFrom") }}
 - name: {{ $key }}
   valueFrom: {{ toYaml $value.valueFrom | nindent 4 }}

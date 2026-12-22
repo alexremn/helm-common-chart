@@ -66,13 +66,11 @@ kind: PodMonitor
 metadata:
   name: {{ $cmp }}
   labels:
-    {{- include "common.labels" $labelCtx | nindent 4 }}
+    {{- $labels := default dict $pmConfig.labels }}
     {{- with (dig "global" "monitoring" "releaseLabel" "" (omit (default dict .Values))) }}
-    release: {{ . }}
+    {{- $labels = mergeOverwrite (dict "release" .) $labels }}
     {{- end }}
-  {{- with $componentValues.podMonitor.labels }}
-    {{ toYaml . | nindent 4 }}
-  {{- end }}
+    {{- include "common.labels" (merge (dict "extraLabels" $labels) $labelCtx) | nindent 4 }}
   {{- $ann := include "common.metadata.annotations" (dict "root" $ "annotations" (dig "annotations" dict $pmConfig)) | trim }}
   {{- if $ann }}
   annotations:
@@ -81,22 +79,19 @@ metadata:
 spec:
   selector:
     matchLabels:
-      {{- include "common.labels.matchLabels" $labelCtx | nindent 6 }}
-    {{- with $componentValues.podMonitor.selectorMatchLabels }}
-      {{ toYaml . | nindent 6 }}
-    {{- end }}
+      {{- include "common.labels.matchLabelsWith" (dict "context" $labelCtx "extra" $pmConfig.selectorMatchLabels) | nindent 6 }}
   podMetricsEndpoints:
   {{- if $componentValues.podMonitor.endpoints }}
   {{- range $endpoint := $componentValues.podMonitor.endpoints }}
-    - {{- with $endpoint.filterRunning }}
-      filterRunning: {{ . }}
-      {{- end }}
-      {{- with $endpoint.followRedirects }}
-      followRedirects: {{ . }}
-      {{- end }}
-      interval: {{ default "1m" $endpoint.interval }}
+    - interval: {{ default "1m" $endpoint.interval }}
       path: {{ default "/metrics" $endpoint.path }}
       port: {{ required "podMonitor endpoint requires a port name" $endpoint.port | quote }}
+      {{- /* These default to true in the operator, so an explicit false must survive. */}}
+      {{- range $key := list "filterRunning" "followRedirects" "honorTimestamps" }}
+      {{- if not (has (index $endpoint $key) (list nil "")) }}
+      {{ $key }}: {{ index $endpoint $key }}
+      {{- end }}
+      {{- end }}
       {{- with $endpoint.scheme }}
       scheme: {{ . }}
       {{- end }}
@@ -105,9 +100,6 @@ spec:
       {{- end }}
       {{- with $endpoint.honorLabels }}
       honorLabels: {{ . }}
-      {{- end }}
-      {{- with $endpoint.honorTimestamps }}
-      honorTimestamps: {{ . }}
       {{- end }}
       {{- $epProfileRelabelings := index (include "common.profile.defaults" $ | fromYaml) (include "common.profile" (dict "root" $ "component" $componentValues)) "podMonitor" "metricRelabelings" -}}
       {{- include "common.prometheus.metricRelabelings" (dict "explicit" $endpoint.metricRelabelings "profile" $epProfileRelabelings) }}
@@ -119,8 +111,8 @@ spec:
       {{- end }}
   {{- end }}
   {{- else }}
-    - filterRunning: {{ default true $componentValues.podMonitor.filterRunning }}
-      followRedirects: {{ default true $componentValues.podMonitor.followRedirects }}
+    - filterRunning: {{ ternary true $pmConfig.filterRunning (has $pmConfig.filterRunning (list nil "")) }}
+      followRedirects: {{ ternary true $pmConfig.followRedirects (has $pmConfig.followRedirects (list nil "")) }}
       interval: {{ default "1m" $componentValues.podMonitor.interval }}
       path: {{ include "podMonitor.getMetricsPath" $componentValues | trim }}
       port: {{ include "podMonitor.getMetricsPort" $componentValues | trim | quote }}
@@ -133,8 +125,8 @@ spec:
       {{- with $componentValues.podMonitor.honorLabels }}
       honorLabels: {{ . }}
       {{- end }}
-      {{- with $componentValues.podMonitor.honorTimestamps }}
-      honorTimestamps: {{ . }}
+      {{- if not (has $pmConfig.honorTimestamps (list nil "")) }}
+      honorTimestamps: {{ $pmConfig.honorTimestamps }}
       {{- end }}
       {{- /* Profile metricRelabelings are stored as a verbatim YAML string
              (see common.profile.defaults) so the rails default emits byte-identically

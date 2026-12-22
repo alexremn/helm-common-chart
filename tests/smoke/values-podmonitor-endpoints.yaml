@@ -20,3 +20,6 @@ web:
         path: /metrics
       - port: metrics
         path: /metrics
+        filterRunning: false
+        followRedirects: false
+        honorTimestamps: false

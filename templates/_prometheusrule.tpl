@@ -22,13 +22,11 @@ kind: PrometheusRule
 metadata:
   name: {{ $name }}
   labels:
-    {{- include "common.labels" $labelCtx | nindent 4 }}
+    {{- $labels := default dict $val.labels }}
     {{- with (dig "global" "monitoring" "releaseLabel" "" $values) }}
-    release: {{ . }}
+    {{- $labels = mergeOverwrite (dict "release" .) $labels }}
     {{- end }}
-    {{- with $val.labels }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- include "common.labels" (merge (dict "extraLabels" $labels) $labelCtx) | nindent 4 }}
   {{- if $val.annotations }}
   annotations: {{ include "common.annotations" $val | trim | nindent 4 }}
   {{- end }}

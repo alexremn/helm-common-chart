@@ -1,0 +1,28 @@
+# A monitor's own `release` label wins over global.monitoring.releaseLabel.
+name: monitor-release
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+  monitoring:
+    releaseLabel: kube-prometheus-stack
+
+web:
+  ports:
+    metrics: 9090
+  serviceMonitor:
+    portName: metrics
+    labels:
+      release: own-stack
+
+prometheusRules:
+  app-alerts:
+    labels:
+      release: own-stack
+    groups:
+      - name: web
+        rules:
+          - alert: WebDown
+            expr: up == 0

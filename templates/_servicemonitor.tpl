@@ -26,13 +26,11 @@ kind: ServiceMonitor
 metadata:
   name: {{ $cmp }}
   labels:
-    {{- include "common.labels" $labelCtx | nindent 4 }}
+    {{- $labels := default dict $sm.labels }}
     {{- with (dig "global" "monitoring" "releaseLabel" "" (omit (default dict .Values))) }}
-    release: {{ . }}
+    {{- $labels = mergeOverwrite (dict "release" .) $labels }}
     {{- end }}
-    {{- with $sm.labels }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- include "common.labels" (merge (dict "extraLabels" $labels) $labelCtx) | nindent 4 }}
   {{- if $sm.annotations }}
   annotations: {{ include "common.annotations" $sm | trim | nindent 4 }}
   {{- end }}

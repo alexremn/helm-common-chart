@@ -42,10 +42,7 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "common.labels.matchLabels" $labelCtx | nindent 6 }}
-    {{- with $pdbConfig.selectorMatchLabels }}
-      {{- toYaml . | nindent 6 }}
-    {{- end }}
+      {{- include "common.labels.matchLabelsWith" (dict "context" $labelCtx "extra" $pdbConfig.selectorMatchLabels) | nindent 6 }}
   {{- with $pdbConfig.unhealthyPodEvictionPolicy }}
   unhealthyPodEvictionPolicy: {{ . }}
   {{- end }}

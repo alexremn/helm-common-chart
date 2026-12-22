@@ -117,7 +117,8 @@ Lookup order:
 {{- if empty $candidate -}}
   {{- fail (printf "Unable to resolve image for component '%s'. Tried (in order): component.image, .Values.global.image, .Values.werf.image.app." $cmp) -}}
 {{- end -}}
-{{- if and (kindIs "map" $candidate) (not (or (hasKey $candidate "image") (hasKey $candidate "tag") (hasKey $candidate "version") (hasKey $candidate "digest"))) (default "" $root.Chart.AppVersion) -}}
+{{- $unset := list nil "" -}}
+{{- if and (kindIs "map" $candidate) (not (hasKey $candidate "image")) (has $candidate.tag $unset) (has $candidate.version $unset) (has $candidate.digest $unset) (default "" $root.Chart.AppVersion) -}}
   {{- $candidate = set (deepCopy $candidate) "tag" $root.Chart.AppVersion -}}
 {{- end -}}
 {{ include "common.image.toString" $candidate }}
@@ -239,6 +240,18 @@ includeTerminationGracePeriod: true
        admission. The flag drops persistence from the volumes section only —
        volumeMounts still pick it up so containers mount the claimed PVCs. */ -}}
 {{- $volumesComponent := ternary (omit $component "persistence") $component (default false .persistenceAsClaimTemplate) -}}
+{{- /* chart.pvc names the PVC of a nameless map-form `persistence` after the
+       component, while the pod claims "data". Neither name can be switched
+       silently (one of the two volumes holds the data), so ask. Without a
+       `size`, which chart.pvc requires, the entry mounts a PVC this chart does
+       not create, and Job/CronJob persistence is never read by chart.pvc. */ -}}
+{{- if and $includeProbes (kindIs "map" $volumesComponent.persistence) -}}
+  {{- with $volumesComponent.persistence -}}
+    {{- if and .size (not .name) (not .claimName) -}}
+      {{- fail (printf "component '%s': persistence sets neither name nor claimName, so the pod would mount the PVC \"data\" while chart.pvc creates \"%s\". Set persistence.claimName to \"%s\" to mount the PVC the chart creates, or to \"data\" to keep mounting an existing PVC of that name" $cmp $cmp $cmp) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- /* `extraPodConfig.containers` would emit a second `containers:` key as a
        sibling of the one below; YAML last-key-wins then silently drops the main
        container, deploying a pod with no app container. Reject it loudly and

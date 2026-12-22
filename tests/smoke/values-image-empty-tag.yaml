@@ -1,0 +1,10 @@
+# An empty image.tag counts as unset and falls back to .Chart.AppVersion.
+name: image-app
+environment: dev
+
+web:
+  image:
+    repository: ghcr.io/example/app
+    tag: ""
+  ports:
+    http: 8080

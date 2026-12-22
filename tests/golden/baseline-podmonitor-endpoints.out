@@ -175,18 +175,19 @@ spec:
       app.kubernetes.io/component: web
       app.kubernetes.io/instance: smoke
   podMetricsEndpoints:
-    -
-      interval: 1m
+    - interval: 1m
       path: /metrics
       port: "http"
       metricRelabelings:
         - action: drop
           regex: '(activerecord_query_duration_seconds_bucket|http_response_duration_milliseconds_bucket|rails_view_runtime_seconds_bucket|rails_request_duration_seconds_bucket|rails_db_runtime_seconds_bucket)'
           sourceLabels: [__name__]
-    -
-      interval: 1m
+    - interval: 1m
       path: /metrics
       port: "metrics"
+      filterRunning: false
+      followRedirects: false
+      honorTimestamps: false
       metricRelabelings:
         - action: drop
           regex: '(activerecord_query_duration_seconds_bucket|http_response_duration_milliseconds_bucket|rails_view_runtime_seconds_bucket|rails_request_duration_seconds_bucket|rails_db_runtime_seconds_bucket)'

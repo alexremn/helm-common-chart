@@ -1,0 +1,17 @@
+# MUST fail to render: an unknown volume type rendered a volume without a
+# source, which Kubernetes turns into an emptyDir.
+name: volume-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+web:
+  ports:
+    http: 8080
+  volumes:
+    - name: settings
+      type: configMap
+      configMapName: settings

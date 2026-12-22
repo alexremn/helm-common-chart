@@ -10,7 +10,7 @@ GOLDEN_DIR ?= tests/golden
 # Phase C1 — validation tooling.
 KUBECONFORM_VERSION ?= v0.7.0
 KUBE_LINTER_VERSION ?= v0.8.3
-K8S_VERSIONS ?= 1.24.0 1.28.0 1.31.0 1.33.0
+K8S_VERSIONS ?= 1.24.0 1.28.0 1.31.0 1.33.0 1.36.0
 
 lint: lint-library lint-smoke lint-negative
 
@@ -65,6 +65,9 @@ SMOKE_VARIANTS := generic werf-legacy image-resolution features profile-generic 
                   vct-stable-labels \
                   string-coercion configs-from-files image-global-string \
                   keda-trigger-options extsecret-generated \
+                  affinity-selector-labels affinity-helpers networkpolicy-ports \
+                  podmonitor-options monitor-release-override statefulset-options \
+                  env-list image-empty-tag cronjob-long-name \
                   helpers
 
 # Lint the smoke chart and render every value set. Used by CI.
@@ -122,7 +125,7 @@ golden-check: render-smoke
 
 # Negative render checks — these fixtures MUST fail (invalid input rejected).
 # Not part of SMOKE_VARIANTS (would break render-smoke / golden-check).
-NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero
+NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero persistence-nameless-size env-list-nameless networkpolicy-port-unresolved volume-unknown-type
 
 lint-negative:
 	( cd $(SMOKE_DIR) && \
@@ -161,7 +164,7 @@ validate-kubeconform:
 	  for ver in $(K8S_VERSIONS); do \
 	    kubeconform -strict -ignore-missing-schemas -summary -verbose \
 	      -schema-location default \
-	      -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/5f127a5ac3655e83d40f7ad8d4b7392c89e36b38/{{ .Group }}/{{ .ResourceKind }}_{{ .ResourceAPIVersion }}.json' \
+	      -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/6e41066928e40c53fca051e347546547ec96bb43/{{ .Group }}/{{ .ResourceKind }}_{{ .ResourceAPIVersion }}.json' \
 	      -kubernetes-version $$ver \
 	      - < /tmp/common-smoke-$$variant.out \
 	      || { echo "FAIL kubeconform: $$variant @ k8s $$ver" >&2; exit 1; }; \

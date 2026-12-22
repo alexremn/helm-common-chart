@@ -17,7 +17,8 @@ This template renders a Kubernetes CronJob with standard configuration.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: {{ $cmp }}
+  {{- /* Kubernetes caps a CronJob name at 52: it appends 11 characters per Job. */}}
+  name: {{ include "common.safeName" (dict "name" $cmp "maxLength" 52) | trim }}
   labels:
     {{- include "common.labels" $labelCtx | nindent 4 }}
   {{- include "common.workload.annotations" (dict "root" . "component" $componentValues) }}

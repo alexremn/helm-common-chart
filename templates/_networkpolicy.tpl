@@ -29,11 +29,12 @@ pass through.
 {{- if not $resolved -}}
   {{- fail (printf "NetworkPolicy port name %q not found in component.ports" $port) -}}
 {{- end -}}
-{{- if kindIs "map" $resolved -}}
-{{ $resolved.containerPort }}
-{{- else -}}
-{{ $resolved }}
+{{- /* Same resolution as common.ports. An empty port would allow every port. */ -}}
+{{- if kindIs "map" $resolved -}}{{- $resolved = default $resolved.port $resolved.containerPort -}}{{- end -}}
+{{- if not $resolved -}}
+  {{- fail (printf "NetworkPolicy port name %q: component.ports entry has no container port number (set containerPort or port)" $port) -}}
 {{- end -}}
+{{ $resolved }}
 {{- else -}}
 {{ $port }}
 {{- end -}}
@@ -69,7 +70,8 @@ spec:
   {{- with $np.ingress }}
   ingress:
   {{- range $rule := . }}
-    - {{- if $rule.from }}
+    - {{- if not (or $rule.from $rule.ports) }} {}{{- end }}
+      {{- if $rule.from }}
       from: {{ toYaml $rule.from | nindent 8 }}
       {{- end }}
       {{- if $rule.ports }}
@@ -87,7 +89,8 @@ spec:
   {{- with $np.egress }}
   egress:
   {{- range $rule := . }}
-    - {{- if $rule.to }}
+    - {{- if not (or $rule.to $rule.ports) }} {}{{- end }}
+      {{- if $rule.to }}
       to: {{ toYaml $rule.to | nindent 8 }}
       {{- end }}
       {{- if $rule.ports }}
@@ -116,10 +119,7 @@ kind: NetworkPolicy
 metadata:
   name: {{ $name }}
   labels:
-    {{- include "common.labels" $topLabelCtx | nindent 4 }}
-    {{- with $spec.labels }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- include "common.labels" (merge (dict "extraLabels" (default dict $spec.labels)) $topLabelCtx) | nindent 4 }}
   {{- /* `annotations` and `labels` are metadata, not spec: emitting them
          verbatim inside `spec:` produces a manifest the API server rejects. */ -}}
   {{- $npAnn := include "common.metadata.annotations" (dict "root" $ "annotations" (dig "annotations" dict $spec)) | trim }}

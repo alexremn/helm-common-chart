@@ -138,7 +138,7 @@ Usage: {{ include "secrets.retrieve" (dict "root" $ "name" "secret-name" "key" "
     {{- end -}}
   {{- else -}}
     {{- if eq $type "full" -}}
-      {{- printf "%s: %s" $key "" -}}
+      {{- printf "%s: %s" $key (quote "") -}}
     {{- else if eq $type "value" -}}
       {{- "" -}}
     {{- end -}}
@@ -230,7 +230,7 @@ Usage: {{ include "secrets.retrieve.external" (dict "root" $ "key" "KEY_NAME" "b
     {{- $value := index $secretExternal $key | b64dec -}}
     {{- printf "%s: %s" $key ($value | toString | quote) -}}
   {{- else -}}
-    {{- printf "%s: %s" $key "" -}}
+    {{- printf "%s: %s" $key (quote "") -}}
   {{- end -}}
 {{- end -}}
 

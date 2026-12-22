@@ -24,7 +24,11 @@ metadata:
 spec:
   serviceName: {{ default (printf "%s-headless" (include "common.safeName" (dict "name" $cmp "maxLength" 54) | trim)) $componentValues.serviceName | quote }}
   updateStrategy:
+    {{- if kindIs "map" $componentValues.updateStrategy }}
+    {{- toYaml $componentValues.updateStrategy | nindent 4 }}
+    {{- else }}
     type: {{ default "RollingUpdate" $componentValues.updateStrategy | quote }}
+    {{- end }}
   podManagementPolicy: {{ default "OrderedReady" $componentValues.podManagementPolicy | quote }}
   minReadySeconds: {{ default 0 $componentValues.minReadySeconds }}
   {{- if not (or $componentValues.scaling $componentValues.hpa) }}
