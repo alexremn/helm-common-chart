@@ -60,7 +60,7 @@ instead):
   `capabilities.drop: [ALL]` and the `RuntimeDefault` seccomp profile —
   profiles no longer imply a securityContext.
 - Pin chart version: `version: "~2.10.0"` for patches only, or an exact version.
-- Verify OCI artifact digest in CI: `helm pull oci://ghcr.io/alexremn/charts/common --version <ver>` and compare to the digest published on the GitHub Release page.
+- Verify OCI artifact digest in CI: `helm pull oci://ghcr.io/alexremn/charts/common --version <ver>` and compare the digest it prints to the one on the GitHub Release page. The notes for 2.10.0 and earlier do not list a digest; for those, compare to the `docker-manifest-digest` that `cosign verify` prints (see [Verification](#verification)).
 - Override `serviceAccount.automount: true` explicitly only for workloads
   that call the Kubernetes API. The library default is `false` since v2.0.0.
 - Set `secrets.<name>.secretStore` and `global.prometheusEndpoint` (or `<cmp>.scaling.triggers[].serverAddress`) explicitly — both are required (no default) since v2.0.0.
@@ -69,7 +69,8 @@ instead):
 
 Every tagged release is signed with [Sigstore Cosign](https://www.sigstore.dev/)
 via GitHub Actions OIDC (keyless — no long-lived signing keys). Verify
-before installing:
+before installing, with cosign 3.0 or later — by default, cosign 2.x reports
+`no signatures found` for signatures in the cosign 3 format:
 
 ```
 cosign verify \
@@ -95,6 +96,6 @@ chart `.tgz` to inspect the file inventory and licensing.
 
 ### Tooling
 
-Install `cosign` from <https://github.com/sigstore/cosign/releases>.
+Install `cosign` 3.0 or later from <https://github.com/sigstore/cosign/releases>.
 Install `syft` from <https://github.com/anchore/syft/releases> if you
 want to regenerate SBOMs locally.

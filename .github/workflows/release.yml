@@ -153,7 +153,9 @@ jobs:
           body: |
             Helm OCI chart pushed to `ghcr.io/${{ github.repository_owner }}/charts/common:${{ steps.tag.outputs.OCI_TAG }}`.
 
-            **Signed** with Sigstore Cosign (keyless OIDC). Verify:
+            Digest: `${{ steps.push.outputs.DIGEST }}`
+
+            **Signed** with Sigstore Cosign (keyless OIDC). Verify with cosign 3.0 or later:
             ```
             cosign verify \
               --certificate-identity-regexp "^https://github.com/${{ github.repository_owner }}/helm-common-chart/.github/workflows/release.yml@refs/tags/v" \
