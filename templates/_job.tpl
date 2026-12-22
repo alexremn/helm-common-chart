@@ -38,11 +38,11 @@ metadata:
 spec:
   backoffLimit: {{ default 0 $componentValues.backoffLimit | int }}
   {{- with $componentValues.activeDeadlineSeconds }}
-  activeDeadlineSeconds: {{ . }}
+  activeDeadlineSeconds: {{ include "common.toString" . }}
   {{- end }}
   {{- /* 0 is meaningful (delete the Job as soon as it finishes): test for unset/null, not falsy. */}}
   {{- if not (kindIs "invalid" $componentValues.ttlSecondsAfterFinished) }}
-  ttlSecondsAfterFinished: {{ $componentValues.ttlSecondsAfterFinished }}
+  ttlSecondsAfterFinished: {{ include "common.toString" $componentValues.ttlSecondsAfterFinished }}
   {{- end }}
   {{- with $componentValues.completions }}
   completions: {{ . }}

@@ -1,0 +1,10 @@
+# global.image as a pre-formatted string, which the schema allows.
+name: image-string-app
+environment: dev
+
+global:
+  image: ghcr.io/example/web:1.0.0
+
+web:
+  ports:
+    http: 8080

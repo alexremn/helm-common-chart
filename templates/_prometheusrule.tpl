@@ -29,8 +29,8 @@ metadata:
     {{- with $val.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-  {{- with $val.annotations }}
-  annotations: {{ toYaml . | nindent 4 }}
+  {{- if $val.annotations }}
+  annotations: {{ include "common.annotations" $val | trim | nindent 4 }}
   {{- end }}
 spec:
   groups: {{ toYaml (required (printf "prometheusRules entry %q must define groups" $name) $val.groups) | nindent 4 }}

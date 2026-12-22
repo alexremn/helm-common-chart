@@ -55,9 +55,9 @@ metadata:
   name: {{ $name }}
   labels:
     {{- include "common.labels" $labelCtx | nindent 4 }}
-  {{- with $entryHr.annotations }}
+  {{- if $entryHr.annotations }}
   annotations:
-    {{- toYaml . | nindent 4 }}
+    {{- include "common.annotations" $entryHr | trim | nindent 4 }}
   {{- end }}
 spec:
   {{- with $entryHr.parentRefs }}

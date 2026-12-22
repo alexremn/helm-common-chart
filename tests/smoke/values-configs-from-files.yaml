@@ -1,0 +1,22 @@
+# configs.<name>.fromFiles / binaryFromFiles together with the config checksum:
+# the checksum re-renders the ConfigMaps and used to do so without .Files, which
+# crashed the Deployment.
+name: files-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+configs:
+  app-files:
+    fromFiles:
+      - files/*.conf
+    binaryFromFiles:
+      - files/*.conf
+
+web:
+  ports:
+    http: 8080
+  rollOnConfigChange: true

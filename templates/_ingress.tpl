@@ -20,7 +20,7 @@ Combines global, component-specific, and type-specific annotations
        same way common.annotations does, instead of rejecting them. */ -}}
 {{- $annotations := dict -}}
 {{- range $k, $v := $merged -}}
-  {{- $_ := set $annotations $k ($v | toString) -}}
+  {{- $_ := set $annotations $k (include "common.toString" $v) -}}
 {{- end -}}
 {{- if $annotations }}
 annotations:

@@ -66,8 +66,8 @@ spec:
         name: {{ default "data" .name }}
         labels:
           {{- $vctLabels | nindent 10 }}
-        {{- with .annotations }}
-        annotations: {{ toYaml . | nindent 10 }}
+        {{- if .annotations }}
+        annotations: {{ include "common.annotations" . | trim | nindent 10 }}
         {{- end }}
       spec: {{ include "common.pvc.spec" . | nindent 8 }}
     {{- else if kindIs "slice" . }}
@@ -76,8 +76,8 @@ spec:
         name: {{ required "Volume name is required" $vol.name }}
         labels:
           {{- $vctLabels | nindent 10 }}
-        {{- with $vol.annotations }}
-        annotations: {{ toYaml . | nindent 10 }}
+        {{- if $vol.annotations }}
+        annotations: {{ include "common.annotations" $vol | trim | nindent 10 }}
         {{- end }}
       spec: {{ include "common.pvc.spec" $vol | nindent 8 }}
     {{- end }}

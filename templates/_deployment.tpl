@@ -46,8 +46,8 @@ spec:
   replicas: {{ ternary 1 (int $componentValues.replicas) (kindIs "invalid" $componentValues.replicas) }}
   {{- end }}
   {{- /* Rollout keys: <cmp>.<key> > global.deployment.<key> > built-in default.
-         The global level is skipped only when unset/null, so a global 0 is kept;
-         the component-level checks are unchanged. */}}
+         A level is skipped only when unset/null, so an explicit 0 is kept
+         (progressDeadlineSeconds aside, see below). */}}
   {{- $minReady := $componentValues.minReadySeconds }}
   {{- if kindIs "invalid" $minReady }}{{ $minReady = dig "global" "deployment" "minReadySeconds" nil $values }}{{- end }}
   minReadySeconds: {{ ternary 10 $minReady (kindIs "invalid" $minReady) }}
@@ -65,8 +65,13 @@ spec:
     type: {{ default "RollingUpdate" $componentValues.strategyType }}
     {{- if eq (default "RollingUpdate" $componentValues.strategyType) "RollingUpdate" }}
     rollingUpdate:
-      {{- $maxUnavailable := $componentValues.strategyMaxUnavailable | default (dig "global" "deployment" "strategyMaxUnavailable" nil $values) }}
-      {{- $maxSurge := $componentValues.strategyMaxSurge | default (dig "global" "deployment" "strategyMaxSurge" nil $values) }}
+      {{- $maxUnavailable := $componentValues.strategyMaxUnavailable }}
+      {{- if has $maxUnavailable (list nil "") }}{{ $maxUnavailable = dig "global" "deployment" "strategyMaxUnavailable" nil $values }}{{- end }}
+      {{- $maxSurge := $componentValues.strategyMaxSurge }}
+      {{- if has $maxSurge (list nil "") }}{{ $maxSurge = dig "global" "deployment" "strategyMaxSurge" nil $values }}{{- end }}
+      {{- if and (has (toString $maxUnavailable) (list "0" "0%")) (has (toString $maxSurge) (list "0" "0%")) }}
+      {{- fail (printf "component '%s': maxUnavailable and maxSurge are both 0, which Kubernetes rejects. Set strategyMaxUnavailable or strategyMaxSurge above 0 (a value not set on the component comes from global.deployment)" $cmp) }}
+      {{- end }}
       maxUnavailable: {{ ternary "25%" $maxUnavailable (kindIs "invalid" $maxUnavailable) }}
       maxSurge: {{ ternary "1" $maxSurge (kindIs "invalid" $maxSurge) }}
     {{- end }}

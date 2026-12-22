@@ -1,0 +1,598 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: high
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+value: 1000000
+globalDefault: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+spec:
+  maxUnavailable: 25%
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: coercion-app
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: smoke
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: numeric
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+type: Opaque
+stringData:
+  PIN: "12345678"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: limits
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+data:
+  ENABLED: "false"
+  MAX_BYTES: "5000000"
+  RATIO: "0.5"
+  SMALL: "42"
+---
+# Source: common-smoke/templates/all.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: data
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: stateful
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+    example.com/n: "1"
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: "5Gi"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+    - name: metrics
+      port: 9090
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: smoke
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: stateful-headless
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: stateful
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+    service.kubernetes.io/headless: "true"
+  annotations:
+    example.com/budget: "3000000"
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: stateful
+    app.kubernetes.io/instance: smoke
+  publishNotReadyAddresses: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+    example.com/quota: "4000000"
+spec:
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: coercion-app
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: coercion-app
+        app.kubernetes.io/component: web
+        helm.sh/environment: "production"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+      annotations:
+        example.com/limit: "6000000"
+        prometheus.io/port: "9090"
+        prometheus.io/scrape: "true"
+    spec:
+      priorityClassName: "1000000"
+      containers:
+        - name: web
+          image: ghcr.io/example/app:20241201
+          imagePullPolicy: "IfNotPresent"
+          ports:
+          - name: http
+            containerPort: 8080
+            protocol: TCP
+          - name: metrics
+            containerPort: 9090
+            protocol: TCP
+          env:
+          - name: FRACTION
+            value: "1234567.5"
+          - name: MAX_BYTES
+            value: "5000000"
+          - name: NESTED
+            value: "2000000"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsUser: 1000660000
+        runAsGroup: 1000660000
+        fsGroup: 1000660000
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: stateful
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: stateful
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/n: "1"
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: stateful
+  minReplicas: 1
+  maxReplicas: 3
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: stateful
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: stateful
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+spec:
+  serviceName: "stateful-headless"
+  updateStrategy:
+    type: "RollingUpdate"
+  podManagementPolicy: "OrderedReady"
+  minReadySeconds: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: coercion-app
+      app.kubernetes.io/component: stateful
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: coercion-app
+        app.kubernetes.io/component: stateful
+        helm.sh/environment: "production"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: stateful
+          image: ghcr.io/example/app:20241201
+          imagePullPolicy: "IfNotPresent"
+          ports:
+          - name: http
+            containerPort: 8081
+            protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /mnt/data
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          helm.sh/chart: common-smoke-0.1.0
+          app.kubernetes.io/name: coercion-app
+          app.kubernetes.io/component: stateful
+          helm.sh/environment: "production"
+          app.kubernetes.io/instance: smoke
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/version: "7.8.9"
+        annotations:
+          example.com/n: "1"
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: "5Gi"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: run-task
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: run-task
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1209600
+  ttlSecondsAfterFinished: 2592000
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: coercion-app
+        app.kubernetes.io/component: run-task
+        helm.sh/environment: "production"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+      annotations:
+        example.com/debug: "true"
+    spec:
+      containers:
+        - name: run-task
+          image: ghcr.io/example/app:20241201
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+      restartPolicy: "Never"
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: web-cors
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/n: "1"
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: web
+  traffic:
+    cors:
+      allowOrigins:
+      - https://example.com
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/n: "1"
+spec:
+  parentRefs:
+    - name: external-gateway
+  rules:
+    - backendRefs:
+        - name: web
+          port: 8080
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rules
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/revision: "7"
+spec:
+  groups:
+    - name: g
+      rules:
+      - expr: sum(up)
+        record: up:sum
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/budget: "3000000"
+spec:
+  scaleTargetRef:
+    name: web
+    kind: Deployment
+  pollingInterval: 30
+  cooldownPeriod: 180
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  advanced:
+    restoreToOriginalReplicaCount: false
+  fallback:
+    failureThreshold: 3
+    replicas: 1
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: "kafka:9092"
+        consumerGroup: "g"
+        topic: "t"
+        lagThreshold: "1000000"
+    - type: kafka
+      metadata:
+        bootstrapServers: "kafka:9092"
+        consumerGroup: "g"
+        topic: "t2"
+    - type: postgresql
+      metadata:
+        targetQueryValue: "2000000"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/n: "1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: coercion-app
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: smoke
+  endpoints:
+    - port: "metrics"
+      path: /metrics
+      interval: 30s
+  namespaceSelector:
+    matchNames:
+      - default
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: web
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: coercion-app
+    app.kubernetes.io/component: web
+    helm.sh/environment: "production"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    example.com/n: "1"
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web

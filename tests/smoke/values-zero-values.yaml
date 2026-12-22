@@ -19,11 +19,13 @@ global:
 #   scaling.fallback 0     -> KEDA falls back to 0 replicas, not 1
 
 zv_deploy_zero:
+  strategyMaxUnavailable: 0
   replicas: 0
   minReadySeconds: 0
   revisionHistoryLimit: 0
   terminationGracePeriod: 0
 zv_deploy_null:
+  strategyMaxUnavailable: null
   replicas: null
   minReadySeconds: null
   revisionHistoryLimit: null

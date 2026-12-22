@@ -77,7 +77,11 @@ helm.sh/hook-weight: {{ $weight | quote }}
 {{- end }}
 {{- end }}
 
-{{/* Generate template for review environments or when explicitly specified */}}
+{{/*
+The target Secret's template built from `secrets.<name>.generated`
+(`data` YAML text, `includes`, `templateData` map, `mergePolicy`).
+chart.extsecret places it under spec.target.
+*/}}
 {{- define "secrets.external.generated" }}
 {{- $val := dig "generated" "" . }}
 {{- if $val }}
@@ -85,13 +89,13 @@ template:
   mergePolicy: {{ dig "mergePolicy" "Merge" $val }}
   engineVersion: v2
   data:
-  {{ $val.data | nindent 4 }}
+  {{ default "" $val.data | nindent 4 }}
   {{ range $inc := $val.includes }}
   {{- $envSecretsTemplate := printf "secrets.dict.%s" $inc }}
   {{ include $envSecretsTemplate $ | nindent 4 }}
   {{- end }}
-  {{- with $val.templateData }}
-    {{ toYaml . | nindent 4 }}
+  {{- if $val.templateData }}
+    {{ include "common.annotations" (dict "annotations" $val.templateData) | nindent 4 }}
   {{- end }}
 {{- end }}
 {{- end }}
@@ -147,12 +151,17 @@ spec:
     {{- with $val.deletionPolicy }}
     deletionPolicy: {{ . }}
     {{- end }}
-    {{- with $val.template }}
+    {{- $template := default dict $val.template }}
+    {{- with (include "secrets.external.generated" $val | trim) }}
+    {{- $generated := fromYaml . }}
+    {{- if not (hasKey $generated "template") }}
+    {{- fail (printf "secrets.%s.generated does not render to valid YAML: %v" $name $generated.Error) }}
+    {{- end }}
+    {{- $template = mergeOverwrite $generated.template (deepCopy $template) }}
+    {{- end }}
+    {{- with $template }}
     template: {{ toYaml . | nindent 6 }}
     {{- end }}
-  {{- with (include "secrets.external.generated" $val | trim) }}
-  {{- . | nindent 2 }}
-  {{- end }}
   {{- with $val.dataFrom }}
   dataFrom: {{ toYaml . | nindent 4 }}
   {{- end }}

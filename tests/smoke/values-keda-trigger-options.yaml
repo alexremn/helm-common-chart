@@ -1,0 +1,30 @@
+# Per-trigger KEDA options that used to be ignored: an explicit `false`, and
+# serverAddress (here without global.prometheusEndpoint; the last trigger and
+# values-schema-global.yaml style charts still use the global one).
+name: keda-app
+environment: dev
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+
+web:
+  ports:
+    http: 8080
+  scaling:
+    min: 1
+    max: 5
+    triggers:
+      - type: redis
+        listName: queue
+        listLength: 10
+        enableTLS: false
+      - type: redis
+        listName: queue-default
+        listLength: 10
+      - type: prometheus
+        serverAddress: http://prometheus.example:9090
+        threshold: 5
+        query: sum(rate(http_requests_total[1m]))
+        ignoreNullValues: false

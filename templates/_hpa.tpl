@@ -27,8 +27,8 @@ metadata:
   name: {{ $cmp }}
   labels:
     {{- include "common.labels" $labelCtx | nindent 4 }}
-  {{- with $hpa.annotations }}
-  annotations: {{ toYaml . | nindent 4 }}
+  {{- if $hpa.annotations }}
+  annotations: {{ include "common.annotations" $hpa | trim | nindent 4 }}
   {{- end }}
 spec:
   {{- $hpaKind := default "Deployment" $hpa.kind }}

@@ -62,7 +62,7 @@ instead):
 - Verify OCI artifact digest in CI: `helm pull oci://ghcr.io/alexremn/charts/common --version <ver>` and compare to the digest published on the GitHub Release page.
 - Override `serviceAccount.automount: true` explicitly only for workloads
   that call the Kubernetes API. The library default is `false` since v2.0.0.
-- Set `secrets.<name>.secretStore` and `scaledObject.triggers[].metadata.serverAddress` explicitly — both are required (no default) since v2.0.0.
+- Set `secrets.<name>.secretStore` and `global.prometheusEndpoint` (or `<cmp>.scaling.triggers[].serverAddress`) explicitly — both are required (no default) since v2.0.0.
 
 ## Verification
 

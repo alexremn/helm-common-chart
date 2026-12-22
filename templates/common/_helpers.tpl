@@ -57,9 +57,9 @@ Usage: {{ include "config.define" (dict "root" $ "name" "config-name" "key" "KEY
     {{- $value = index $configMap $key -}}
   {{- end -}}
   {{- if eq $type "value" -}}
-    {{- if not (kindIs "invalid" $value) }}{{ $value | toString }}{{ end -}}
+    {{- include "common.toString" $value -}}
   {{- else -}}
-    {{- printf "%s: %s" $key ($value | toString | quote) -}}
+    {{- printf "%s: %s" $key (include "common.toString" $value | quote) -}}
   {{- end -}}
 {{- end -}}
 
@@ -176,7 +176,7 @@ Usage: {{ include "secrets.define" (dict "root" $ "name" "secret-name" "key" "KE
          `value` is coerced to "" so the empty case renders as an empty
          string rather than the literal "<nil>". */ -}}
   {{- $generate   := ne .generate false -}}
-  {{- if kindIs "invalid" $value }}{{ $value = "" }}{{ end -}}
+  {{- $value = include "common.toString" $value -}}
   {{- include "common.argocd.requireCluster" (dict "root" (default dict .root) "helper" "secrets.define" "detail" "pass an explicit `value`, or manage the secret with chart.extsecret") -}}
   {{- if and $generate (or (not $value) (eq $value "")) -}}
     {{- if eq $var "base" -}}
@@ -312,7 +312,7 @@ Usage:
 {{- if and (kindIs "map" $src) (hasKey $src $key) -}}
 {{- $val := index $src $key }}
 {{- if $scalar }}
-{{ $emitAs }}: {{ $val | quote }}
+{{ $emitAs }}: {{ include "common.toString" $val | quote }}
 {{- else }}
 {{ $emitAs }}: {{ toYaml $val | nindent 2 }}
 {{- end -}}
@@ -359,5 +359,5 @@ Usage: {{ include "generateName" (dict "name" "migrate" "suffix" .Values.image.t
   {{- if not $suffix }}
     {{- $suffix = required "generateName: suffix is required (pass a deterministic, content-derived string such as an image tag or digest; .Release.Revision is always 1 under ArgoCD)" .suffix }}
   {{- end }}
-  {{- printf "%s-%s" $name (toString $suffix) }}
+  {{- printf "%s-%s" $name (include "common.toString" $suffix) }}
 {{- end -}}

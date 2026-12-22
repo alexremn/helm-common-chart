@@ -40,9 +40,9 @@ Usage: {{ include "common.image.toString" $imgValue }}
     {{- if .digest -}}
 {{ printf "%s@%s" $base .digest }}
     {{- else if .tag -}}
-{{ printf "%s:%s" $base (.tag | toString) }}
+{{ printf "%s:%s" $base (include "common.toString" .tag) }}
     {{- else if .version -}}
-{{ printf "%s:%s" $base (.version | toString) }}
+{{ printf "%s:%s" $base (include "common.toString" .version) }}
     {{- else -}}
 {{- fail (printf "Image %q has no tag, digest, or version, and .Chart.AppVersion is empty. Refusing to render an untagged image." $base) -}}
     {{- end -}}
@@ -145,7 +145,11 @@ Resolve `imagePullPolicy`. See `docs/values-reference.md` for resolution order.
 {{- if hasSuffix ":latest" (trim $image) -}}
   {{- $defaultPolicy = "Always" -}}
 {{- end -}}
-{{- $policy := coalesce $component.imagePullPolicy $componentImagePullPolicy (dig "global" "imagePullPolicy" nil $values) (dig "global" "image" "pullPolicy" nil $values) (dig "werf" "image" "pullPolicy" nil $values) $defaultPolicy -}}
+{{- /* global.image may be a pre-formatted string, which carries no pullPolicy. */ -}}
+{{- $globalImage := dig "global" "image" nil $values -}}
+{{- $globalImagePullPolicy := "" -}}
+{{- if kindIs "map" $globalImage }}{{- $globalImagePullPolicy = $globalImage.pullPolicy }}{{- end -}}
+{{- $policy := coalesce $component.imagePullPolicy $componentImagePullPolicy (dig "global" "imagePullPolicy" nil $values) $globalImagePullPolicy (dig "werf" "image" "pullPolicy" nil $values) $defaultPolicy -}}
 {{ $policy }}
 {{- end }}
 
@@ -282,7 +286,7 @@ containers:
     {{- /* F2: pass a curated context (Values/Release/Chart + componentValues)
            so consumer env templates can read root .Values without exposing
            the full chart root (sibling components, helm built-ins). */ -}}
-    {{- $envs := include "common.envs" (dict "Values" $root.Values "Release" $root.Release "Chart" $root.Chart "componentValues" $component) | trim }}
+    {{- $envs := include "common.envs" (dict "Values" $root.Values "Release" $root.Release "Chart" $root.Chart "componentValues" $component "cmp" $cmp) | trim }}
     {{- if $envs }}
     {{- $envs | nindent 4 }}
     {{- end }}

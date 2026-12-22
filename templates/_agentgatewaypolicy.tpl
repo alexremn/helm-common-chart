@@ -47,9 +47,9 @@ metadata:
   name: {{ include "common.cmp.dns" (printf "%s-%s" $cmp $name) | trim }}
   labels:
     {{- include "common.labels" $labelCtx | nindent 4 }}
-  {{- with $policy.annotations }}
+  {{- if $policy.annotations }}
   annotations:
-    {{- toYaml . | nindent 4 }}
+    {{- include "common.annotations" $policy | trim | nindent 4 }}
   {{- end }}
 spec:
   {{- $spec := omit $policy "annotations" }}
