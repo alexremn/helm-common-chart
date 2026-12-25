@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.10.0"
+version: "2.10.1"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -29,22 +29,8 @@ annotations:
     - name: Values reference
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
-    - kind: added
-      description: "env accepts a Kubernetes-style list, a StatefulSet updateStrategy accepts the full map (rollingUpdate.partition), and storageClass: \"-\" renders storageClassName: \"\"."
-    - kind: changed
-      description: "map-form persistence on a Deployment or DaemonSet with a size but neither name nor claimName now fails the render: the pod claims the PVC data while chart.pvc creates one named after the component. Set claimName to the PVC that holds the data."
-    - kind: changed
-      description: "an unknown volumes[].type now fails the render; it used to produce a volume without a source, which Kubernetes treats as an emptyDir."
     - kind: fixed
-      description: "networkPolicy: a named port whose component port sets only port (no containerPort) rendered an empty port, which allows every port; it now resolves, and an unresolvable one fails the render. An empty rule renders {} instead of null."
-    - kind: fixed
-      description: "affinity.podAntiAffinity.default matched the raw component key, so it did nothing for pods whose identity labels are overridden through selectorLabels or extraLabels. common.affinities.podAntiAffinity emitted a duplicate key and lost its zone term."
-    - kind: fixed
-      description: "podMonitor: an explicit false for filterRunning, followRedirects and honorTimestamps is honoured."
-    - kind: fixed
-      description: "a label set on a ServiceMonitor, PodMonitor, PrometheusRule or top-level NetworkPolicy, or a selectorMatchLabels entry of a PDB or PodMonitor, that repeats a chart label now overrides it instead of rendering the key twice."
-    - kind: fixed
-      description: "image.tag: \"\" falls back to appVersion, scaling.cooldownPeriod: 0 is honoured, CronJob names are cut to the 52 characters Kubernetes allows, common.labels works without .Release, and secrets.retrieve returns an empty string for a missing key."
+      description: "global.pdb.maxUnavailable: 0 renders 0; it used to fall back to 25%. A budget of 0 blocks every voluntary eviction, so node drains wait on those pods."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
