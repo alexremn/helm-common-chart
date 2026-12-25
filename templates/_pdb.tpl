@@ -38,7 +38,9 @@ spec:
   {{- else if ne (dig "global" "pdb" "minAvailable" nil $values) nil }}
   minAvailable: {{ dig "global" "pdb" "minAvailable" nil $values }}
   {{- else }}
-  maxUnavailable: {{ coalesce (dig "global" "pdb" "maxUnavailable" nil $values) "25%" }}
+  {{- /* Not coalesce/default: both skip an explicit 0. */}}
+  {{- $maxUnavailable := dig "global" "pdb" "maxUnavailable" nil $values }}
+  maxUnavailable: {{ ternary "25%" $maxUnavailable (has $maxUnavailable (list nil "")) }}
   {{- end }}
   selector:
     matchLabels:

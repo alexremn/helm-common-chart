@@ -1,0 +1,23 @@
+# Exercises an explicit global.pdb.maxUnavailable: 0 (block every voluntary
+# eviction). web sets no bound of its own, so it inherits the 0, not the
+# built-in 25%. override sets its own bound, which wins over the global 0.
+name: global-pdb-zero-app
+environment: production
+
+global:
+  image:
+    repository: ghcr.io/example/app
+    tag: "1.0.0"
+  pdb:
+    maxUnavailable: 0
+
+web:
+  ports:
+    http: 8080
+  pdb: {}
+
+override:
+  ports:
+    http: 8081
+  pdb:
+    maxUnavailable: 1
