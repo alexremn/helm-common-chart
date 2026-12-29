@@ -32,7 +32,7 @@ helm dependency update
 To pull the chart directly:
 
 ```bash
-helm pull oci://ghcr.io/alexremn/charts/common --version 2.10.2
+helm pull oci://ghcr.io/alexremn/charts/common --version 2.11.0
 ```
 
 ## Quick start
