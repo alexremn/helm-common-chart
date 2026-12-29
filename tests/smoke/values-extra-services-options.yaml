@@ -1,0 +1,25 @@
+# An extra Service keeps the same options as the main one; a dropped
+# loadBalancerSourceRanges opened the load balancer to everyone.
+# want: externalTrafficPolicy: Local ports:
+# want: loadBalancerSourceRanges: - 10.0.0.0/8
+# want: nodePort: 30080
+# want: name: web-internal labels:
+# want: type: ClusterIP sessionAffinity: ClientIP ports:
+global:
+  image: ghcr.io/example/app:1.0.0
+web:
+  ports: { http: 8080 }
+  service:
+    extraServices:
+      public:
+        type: LoadBalancer
+        externalTrafficPolicy: Local
+        loadBalancerSourceRanges: [10.0.0.0/8]
+      # Fields Kubernetes rejects on a ClusterIP Service are left out.
+      internal:
+        sessionAffinity: ClientIP
+        externalTrafficPolicy: Local
+        loadBalancerSourceRanges: [10.0.0.0/8]
+      node:
+        type: NodePort
+        nodePorts: { http: 30080 }

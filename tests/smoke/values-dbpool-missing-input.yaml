@@ -1,3 +1,4 @@
+# error: either `cpu` or `workers` is required
 # MUST fail to render: common.dbPool needs `workers` or `cpu`.
 name: dbpool-bad
 environment: dev

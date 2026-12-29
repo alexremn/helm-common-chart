@@ -165,23 +165,24 @@ spec:
   {{- with $val.dataFrom }}
   dataFrom: {{ toYaml . | nindent 4 }}
   {{- end }}
-  {{- /* Only emit `data:` when there is per-key material; a dataFrom-only
-         ExternalSecret would otherwise render a bare `data:` (data: null). */ -}}
-  {{- if or $val.secretKey $val.properties $val.includes }}
+  {{- /* `data:` is emitted only with entries under it: a dataFrom-only
+         ExternalSecret would otherwise render `data: null`. */ -}}
+  {{- if and $val.secretKey (not (or $val.properties $val.includes $val.dataFrom $val.generated $val.template)) }}
+  {{- fail (printf "secrets.%s: set `properties` to pick fields of secretKey %q, or use `dataFrom: [{extract: {key: ...}}]` to take all of them" $name $val.secretKey) }}
+  {{- end }}
+  {{- $data := include "secrets.generate" (dict "key" $val.secretKey "values" $val.properties) | trimPrefix "\n" }}
+  {{- range $inc := $val.includes }}
+  {{- $envSecrets := include (printf "secrets.dict.%s" $inc) $ | default "" | trim }}
+  {{- if contains "key:" $envSecrets }}
+  {{- $secretData := fromYaml $envSecrets }}
+  {{- if and $secretData (hasKey $secretData "key") (hasKey $secretData "values") }}
+  {{- $data = printf "%s\n%s" $data (include "secrets.generate" $secretData | trimPrefix "\n") }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
+  {{- if trim $data }}
   data:
-    {{- include "secrets.generate" (dict "key" $val.secretKey "values" $val.properties) | trimPrefix "\n" | nindent 4}}
-    {{- range $inc := $val.includes }}
-    {{- $envSecretsTemplate := printf "secrets.dict.%s" $inc }}
-    {{- $envSecrets := include $envSecretsTemplate $ | default "" | trim }}
-    {{- if ne $envSecrets "" }}
-    {{- if contains "key:" $envSecrets }}
-    {{- $secretData := fromYaml $envSecrets }}
-    {{- if and $secretData (hasKey $secretData "key") (hasKey $secretData "values") }}
-    {{- include "secrets.generate" $secretData | trimPrefix "\n" | nindent 4}}
-    {{- end }}
-    {{- end }}
-    {{- end }}
-    {{- end }}
+    {{- $data | trimPrefix "\n" | nindent 4 }}
   {{- end }}
 {{- end }}
 {{- end }}

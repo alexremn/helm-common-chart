@@ -24,8 +24,8 @@ This template renders a KEDA ScaledObject for autoscaling Kubernetes resources.
        (common.annotations emits nothing when there are no annotations) so existing
        renders without pausedReplicaCount stay byte-identical. */ -}}
 {{- $effectiveAnn := dig "annotations" dict $scaleConfig -}}
-{{- if $scaleConfig.pausedReplicaCount -}}
-  {{- $effectiveAnn = mergeOverwrite (deepCopy $effectiveAnn) (dict "autoscaling.keda.sh/paused-replicas" (printf "%v" $scaleConfig.pausedReplicaCount)) -}}
+{{- if not (has $scaleConfig.pausedReplicaCount (list nil "")) -}}
+  {{- $effectiveAnn = mergeOverwrite (deepCopy $effectiveAnn) (dict "autoscaling.keda.sh/paused-replicas" (include "common.toString" $scaleConfig.pausedReplicaCount)) -}}
 {{- end }}
 
 apiVersion: keda.sh/v1alpha1

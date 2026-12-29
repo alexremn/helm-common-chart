@@ -1,3 +1,4 @@
+# error: .affinity must be a map, got string
 name: aff-scalar-app
 environment: dev
 

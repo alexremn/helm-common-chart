@@ -1,3 +1,4 @@
+# error: every list entry requires a name
 # MUST fail to render: a list-form env entry without a name.
 name: env-app
 environment: dev

@@ -2,3 +2,16 @@
 {{ include "chart.serviceaccount" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web") }}
 {{ include "chart.binaryconfigmap" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web") }}
 {{- end }}
+{{- /* An environment dict defined by a consumer, layered over config.dict.common. */ -}}
+{{- define "config.dict.common" }}
+{{- if .Values.dictProbe }}
+FROM_COMMON: "1"
+LOG_LEVEL: info
+PORT: "5000000"
+"on": "kept"
+{{- end }}
+{{- end }}
+{{- define "config.dict.preprod" }}
+LOG_LEVEL: warn
+FROM_ENV: "yes"
+{{- end }}

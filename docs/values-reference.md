@@ -188,7 +188,7 @@ Keys: `hpa`, `vpa`, `scaling`, `pdb`.
 
 - `hpa` — standard HorizontalPodAutoscaler with metrics shorthand
 - `vpa` — VerticalPodAutoscaler (requires VPA operator in cluster)
-- `scaling` — KEDA `ScaledObject` for event-driven autoscaling; pair with top-level `triggerAuthentications` for secret-backed triggers
+- `scaling` — KEDA `ScaledObject` for event-driven autoscaling; pair with top-level `triggerAuthentications` for secret-backed triggers. `pausedReplicaCount` pauses it at that count, including `0`
 - `pdb` — PodDisruptionBudget
 
 **`hpa.kind` / `hpa.apiVersion` — scaleTargetRef contract.**
@@ -222,7 +222,7 @@ See: [`examples/values.servicemonitor.yaml`](../examples/values.servicemonitor.y
 Top-level keys: `configs`, `nativeSecrets`, `secrets`. Per component: `configmap`, `envFrom`.
 
 - `configs` — map of ConfigMap name to `data`, `fromFiles`, `binaryFromFiles`
-- `<cmp>.configmap` — the component's own ConfigMaps: `data` (only when `configs` is not used) and `binaryData`
+- `<cmp>.configmap` — the component's own ConfigMaps: `data` (only when `configs` is not used) and `binaryData`. `data` is layered over the `config.dict.<env>` template of your chart, and that over `config.dict.common`; each key is emitted once (2.10.2). An environment without a `config.dict.<env>` template adds nothing.
 - `nativeSecrets` — map of Secret name to `type`, `stringData`, `data`
 - `secrets` — map of `ExternalSecret` name to its remote reference (requires External Secrets Operator)
 - `envFrom` — ConfigMaps and Secrets projected into container env, see [below](#envfrom-shape-and-rails-profile-phantom-defaults)
@@ -282,6 +282,10 @@ you would have to reshape the Secret with a `template` block, or wire each key
 through `<cmp>.env[].valueFrom.secretKeyRef`.
 
 Map keys render in sorted order, so output is byte-stable.
+
+`secretKey` alone does not say which fields to take, so without `properties`,
+`includes`, `dataFrom`, `generated` or `template` the render fails (2.10.2). To take all of them, use
+`dataFrom: [{extract: {key: <path>}}]`.
 
 A secret spanning **several** remote paths cannot be expressed with
 `properties` (one `secretKey` per entry) — use `dataFrom` with one `extract` per
@@ -476,6 +480,9 @@ Each component may declare its own ServiceAccount and bind to Roles/ClusterRoles
 | `<cmp>.serviceAccount.name` | string | component name | SA name. With `create: false` it points at an externally-managed SA. |
 | `<cmp>.serviceAccount.automount` | bool | `false` | **Single source of truth** for token mounting. Sets `automountServiceAccountToken` on **both** the ServiceAccount object and the pod spec, so it is effective whether the pod uses this SA or the namespace `default` SA. Default `false` = no token mounted (secure-by-default). |
 | `<cmp>.serviceAccount.annotations` | map | `{}` | Annotations on the SA object. |
+| `<cmp>.serviceAccount.imagePullSecrets` | list | unset | Secret names, or `{name: ...}` maps. |
+
+`chart.serviceaccount`, `chart.rbac` and `chart.networkpolicy` also read a component declared under `cronjobs` or `jobs` (2.10.2). If the same name exists at the top level, that one wins.
 
 **`serviceAccountName` guard.** The pod only pins a `serviceAccountName` the
 cluster will actually have: when the SA is not created (`create: false` /
@@ -739,7 +746,7 @@ Chart-wide values consumed across multiple templates. Each path is read via `dig
 | `global.environment` | string | unset | Falls back to top-level `environment` / `env` / `werf.env` / `default`. Used as the deploy environment identifier. |
 | `global.image` | map\|string | unset | Default image used when a component does not set its own: a map (`repository`, `tag`, `pullPolicy`) or a pre-formatted `repo:tag` string. |
 | `global.imagePullPolicy` | string | unset | Cluster-wide default pull policy fallback (after component-level, before `Always`/`IfNotPresent` heuristic). |
-| `global.imagePullSecrets` | list | unset | Fallback `imagePullSecrets` for every pod. A component that sets its own `imagePullSecrets` replaces this list; the two are not merged. |
+| `global.imagePullSecrets` | list | unset | Secret names, or `{name: ...}` maps. Fallback `imagePullSecrets` for every pod. A component that sets its own `imagePullSecrets` replaces this list; the two are not merged. |
 | `global.hooks.enabled` | bool | unset | Enables Helm hook annotations on chart-managed `ConfigMap` and `ExternalSecret` resources. |
 | `global.hooks.weight` | string | `"-5"` | Hook weight emitted alongside `helm.sh/hook` annotations. |
 | `global.hooks.preInstallEnvironments` | list | `[]` | Environments where ConfigMap / ExternalSecret resources are rendered as `pre-install,pre-upgrade` hooks. |

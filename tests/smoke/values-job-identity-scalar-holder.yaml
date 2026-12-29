@@ -1,0 +1,7 @@
+# `jobs` / `cronjobs` that are not maps (values of something else) are ignored.
+# want: kind: ServiceAccount metadata: name: task
+# want: kind: NetworkPolicy metadata: name: default-deny
+jobs: not-a-map
+cronjobs: true
+networkPolicies: { default-deny: { podSelector: {}, policyTypes: [Ingress] } }
+render: [[chart.serviceaccount, task], [chart.networkpolicy, task]]

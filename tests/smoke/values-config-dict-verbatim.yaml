@@ -1,0 +1,7 @@
+# Without a key in two layers the dicts are emitted as written: a quoted key
+# stays quoted, and the config checksum does not move on a chart upgrade.
+# want: data: FROM_COMMON: "1" LOG_LEVEL: info PORT: "5000000" "on": "kept" OWN: "x"
+dictProbe: true
+global: { env: qa }
+render: [[chart.configmap, worker]]
+worker: { configmap: { data: { OWN: x } } }

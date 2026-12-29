@@ -1,3 +1,4 @@
+# error: persistence sets neither name nor claimName
 # MUST fail to render: chart.pvc creates the PVC "web" while the pod would mount
 # the PVC "data". Only the consumer knows which of the two holds the data.
 name: persistence-app

@@ -1,3 +1,4 @@
+# error: web.env.UNSET is null
 # MUST fail to render: a null env value would ship to every pod as "<nil>".
 name: env-nil-value
 environment: dev

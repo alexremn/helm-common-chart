@@ -57,12 +57,25 @@ imagePullSecrets:
 {{- if kindIs "string" $secrets }}
   - name: {{ $secrets }}
 {{- else if kindIs "slice" $secrets }}
-  {{- toYaml $secrets | nindent 2 }}
+  {{- include "common.imagePullSecrets.list" $secrets | nindent 2 }}
 {{- else if kindIs "map" $secrets }}
   - name: {{ $secrets.name }}
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/*
+A list of pull secrets as Kubernetes object references: a plain name becomes
+{name: <name>}. Shared by the pod spec and the ServiceAccount.
+Usage: {{ include "common.imagePullSecrets.list" (list "regcred" (dict "name" "other")) }}
+*/}}
+{{- define "common.imagePullSecrets.list" -}}
+{{- $refs := list -}}
+{{- range . -}}
+{{- $refs = append $refs (ternary (dict "name" .) . (kindIs "string" .)) -}}
+{{- end -}}
+{{- toYaml $refs -}}
+{{- end -}}
 
 {{/*
 Add topology spread constraints to pods if specified
@@ -546,6 +559,11 @@ securityContext:
   {{- with $secCtx.sysctls }}
   sysctls:
     {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- range $key := list "seLinuxOptions" "seLinuxChangePolicy" "supplementalGroupsPolicy" "windowsOptions" "appArmorProfile" }}
+  {{- with index $secCtx $key }}
+  {{- toYaml (dict $key .) | nindent 2 }}
+  {{- end }}
   {{- end }}
 {{- end -}}
 {{- end -}}

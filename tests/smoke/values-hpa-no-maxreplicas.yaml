@@ -1,3 +1,4 @@
+# error: hpa.maxReplicas is required
 # NEGATIVE: an hpa block without maxReplicas must be rejected by the schema
 # (maxReplicas is render-required; the schema now requires it so the typo class
 # `maxReplica:` is caught at lint instead of failing deep in helm template).

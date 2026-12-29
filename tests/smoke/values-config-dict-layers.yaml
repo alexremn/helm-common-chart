@@ -1,0 +1,11 @@
+# config.dict.common < config.dict.<env> < configmap.data, each key once.
+# want: data: FROM_COMMON: "1" FROM_ENV: "yes" LOG_LEVEL: debug PORT: "5000000" "on": kept
+# not: LOG_LEVEL: info
+# not: LOG_LEVEL: warn
+dictProbe: true
+global:
+  env: preprod
+render: [[chart.configmap, worker]]
+worker:
+  configmap:
+    data: { LOG_LEVEL: debug }

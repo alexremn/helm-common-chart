@@ -1,3 +1,4 @@
+# error: could not derive a positive worker count
 # MUST fail to render: common.dbPool cannot derive a positive worker count
 # from an unparseable `cpu` quantity.
 name: dbpool-bad-cpu
