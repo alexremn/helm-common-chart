@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.10.1"
+version: "2.10.2"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -29,8 +29,26 @@ annotations:
     - name: Values reference
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
+    - kind: security
+      description: "An entry of service.extraServices honours its own loadBalancerSourceRanges, externalTrafficPolicy, nodePorts and the other options the main Service has. They were ignored, so a LoadBalancer restricted there was open to everyone. Nothing is inherited from the main Service."
     - kind: fixed
-      description: "global.pdb.maxUnavailable: 0 renders 0; it used to fall back to 25%. A budget of 0 blocks every voluntary eviction, so node drains wait on those pods."
+      description: "chart.serviceaccount, chart.rbac and chart.networkpolicy read components under cronjobs and jobs; their name, annotations (IRSA) and rules were ignored."
+    - kind: fixed
+      description: "An environment without a config.dict.<env> template no longer fails the render, which under deployTool argocd broke every Deployment."
+    - kind: fixed
+      description: "imagePullSecrets given as plain names renders {name: ...} on pods and ServiceAccounts."
+    - kind: fixed
+      description: "securityContext.container honours runAsUser, runAsGroup and appArmorProfile; securityContext.pod honours seLinuxOptions, seLinuxChangePolicy, supplementalGroupsPolicy, windowsOptions and appArmorProfile."
+    - kind: fixed
+      description: "scaling.pausedReplicaCount 0 pauses the workload at 0 replicas. It was ignored, so check for a leftover 0 before upgrading: it now stops the workload."
+    - kind: fixed
+      description: "A key in config.dict.common, config.dict.<env> and configmap.data is emitted once, the later one wins."
+    - kind: fixed
+      description: "configs.<name>.fromFiles accepts a file whose first line is indented."
+    - kind: fixed
+      description: "Label values that read as numbers are quoted, and \"+\" in a version label becomes \"_\"."
+    - kind: changed
+      description: "An ExternalSecret with secretKey but no properties, includes, dataFrom, generated or template fails the render instead of rendering \"data: null\"."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
