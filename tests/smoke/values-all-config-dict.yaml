@@ -1,0 +1,7 @@
+# chart.all renders the ConfigMap that only config.dict.* templates fill.
+# want: kind: ConfigMap metadata: name: worker
+# want: LOG_LEVEL: warn
+renderAll: true
+dictProbe: true
+global: { image: ghcr.io/example/app:1.0.0, env: preprod }
+worker: { workloadKind: Deployment, probes: false }

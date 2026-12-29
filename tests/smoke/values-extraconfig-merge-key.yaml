@@ -1,0 +1,7 @@
+# A YAML merge key would replace what the chart renders.
+# error: extraContainerConfig
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  probes: false
+  extraContainerConfig: { "<<": { securityContext: { privileged: true } } }

@@ -1,0 +1,111 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+rules:
+  - apiGroups:
+    - ""
+    resources:
+    - pods
+    verbs:
+    - get
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: worker
+subjects:
+  - kind: ServiceAccount
+    name: worker
+    namespace: default
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  replicas: 1
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: worker
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: common-smoke
+        app.kubernetes.io/component: worker
+        helm.sh/environment: "default"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: worker
+          image: ghcr.io/example/app:1.0.0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: worker
+      automountServiceAccountToken: false

@@ -5,12 +5,9 @@ Per-component (selects the component's pods automatically) and top-level
 (.Values.networkPolicies map; freeform passthrough).
 =============================================================================
 
-DEFAULT: policyTypes = [Ingress] only. Egress is unrestricted by default
-(matches Kubernetes default behavior when an Egress rule is absent).
-Consumers wanting egress restriction MUST set:
-  <cmp>.networkPolicy.policyTypes: [Ingress, Egress]
-and supply <cmp>.networkPolicy.egress rules. An empty egress: [] under
-Egress policyType means deny-all egress.
+DEFAULT: policyTypes = [Ingress], plus Egress when <cmp>.networkPolicy.egress has
+rules, as Kubernetes infers it. Without egress rules, egress is unrestricted; to
+deny all of it set <cmp>.networkPolicy.policyTypes: [Ingress, Egress].
 
 See tests/smoke/values-networkpolicy-egress.yaml for an example.
 */}}
@@ -41,6 +38,12 @@ pass through.
 {{- end -}}
 
 {{- define "chart.networkpolicy" }}
+{{- include "chart.networkpolicy.component" . }}
+{{- include "chart.networkpolicy.shared" . }}
+{{- end }}
+
+{{/* The component's own NetworkPolicy. */}}
+{{- define "chart.networkpolicy.component" }}
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
@@ -66,7 +69,7 @@ spec:
   podSelector:
     matchLabels:
       {{- include "common.labels.matchLabels" $labelCtx | nindent 6 }}
-  policyTypes: {{ default (list "Ingress") $np.policyTypes | toYaml | nindent 4 }}
+  policyTypes: {{ default (ternary (list "Ingress" "Egress") (list "Ingress") (not (empty $np.egress))) $np.policyTypes | toYaml | nindent 4 }}
   {{- with $np.ingress }}
   ingress:
   {{- range $rule := . }}
@@ -107,9 +110,16 @@ spec:
   {{- end }}
 {{- end }}
 
-{{- /* Top-level networkPolicies map: freeform spec passthrough. Object name is
-       the verbatim consumer key; build a component-free label ctx so these
-       shared resources are not stamped with a component they don't own. */ -}}
+{{- end }}
+
+{{/*
+Top-level networkPolicies map: freeform spec passthrough. Object name is the
+verbatim consumer key; build a component-free label ctx so these shared
+resources are not stamped with a component they don't own.
+*/}}
+{{- define "chart.networkpolicy.shared" }}
+{{- $svc := include "common.appName" . | trim }}
+{{- $env := include "common.environment" . | trim }}
 {{- $values := omit (default dict .Values) -}}
 {{- $topLabelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart -}}
 {{- range $name, $spec := dig "networkPolicies" dict $values }}

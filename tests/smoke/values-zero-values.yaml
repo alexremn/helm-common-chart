@@ -3,6 +3,7 @@ environment: dev
 zeroValues: true
 
 global:
+  probe: { port: 8080 }
   image:
     repository: ghcr.io/example/app
     tag: "1.0.0"

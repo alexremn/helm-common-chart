@@ -23,23 +23,28 @@ Usage: {{ include "chart.httproute" (dict "Values" .Values "Release" .Release "C
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $svcName := include "common.cmp.dns" $cmp | trim }}
 {{- /* Default backend port resolution: <cmp>.httpRoute.port, else the
-       component's `http` SERVICE port, else 80. Per-rule `.port` overrides.
+       component's `http` SERVICE port, or 80 if the Service has it
+       (or the component has no ports). Otherwise there is no sane default: an
+       empty one makes common.httproute.rules fail if a rule needs it. Per-rule
+       `.port` overrides.
        Resolved through common.ports.servicePort so this always matches what
        chart.service exposes - a backendRef naming a port the Service does not
        have still reports ResolvedRefs=True, so drift here fails silently. */ -}}
 {{- $basePort := 80 }}
 {{- $ports := dig "ports" dict $componentValues }}
-{{- if and (kindIs "map" $ports) (hasKey $ports "http") }}
-  {{- $resolved := include "common.ports.servicePort" (dict "port" (index $ports "http")) }}
-  {{- if $resolved }}{{- $basePort = $resolved }}{{- end }}
+{{- if and (kindIs "map" $ports) $ports }}
+  {{- $exposed := list }}
+  {{- range $ports }}{{- $exposed = append $exposed (include "common.ports.servicePort" (dict "port" .)) }}{{- end }}
+  {{- $basePort = ternary "80" "" (has "80" $exposed) }}
+  {{- if $ports.http }}{{ $basePort = include "common.ports.servicePort" (dict "port" $ports.http) }}{{- end }}
 {{- end }}
 {{- $entries := list }}
-{{- if $hr }}
+{{- if include "common.enabled" $hr }}
 {{- $entries = append $entries (dict "name" $cmp "hr" $hr) }}
 {{- end }}
 {{- if kindIs "map" $httpRoutes }}
 {{- range $name, $entryHr := $httpRoutes }}
-{{- if $entryHr }}
+{{- if include "common.enabled" $entryHr }}
 {{- $entries = append $entries (dict "name" (include "common.httproute.entryName" (dict "cmp" $cmp "key" $name) | trim) "hr" $entryHr) }}
 {{- end }}
 {{- end }}

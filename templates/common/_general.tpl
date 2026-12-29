@@ -81,6 +81,22 @@ Routes through common.safeName so all metadata.name sanitization
 in a single helper.
 */}}
 {{- define "common.componentName" -}}
+{{- $cmp := default "" .cmp -}}
+{{- $key := include "common.cmp.valuesKey" $cmp -}}
+{{- if and (ne $key $cmp) .Values -}}
+{{- /* Values are read from the "_" form, so a component written only with "-" would render without any of its values. */ -}}
+{{- $dashed := false -}}
+{{- $found := false -}}
+{{- range $holder := list .Values .Values.cronjobs .Values.jobs .Values.scaledJobs -}}
+{{- if kindIs "map" $holder -}}
+{{- if hasKey $holder $key }}{{- $found = true }}{{- end -}}
+{{- if hasKey $holder $cmp }}{{- $dashed = true }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if and $dashed (not $found) -}}
+{{- fail (printf "component %q is read from the key %q, but the values only have %q. Rename the key (if it belongs to a subchart, add an empty %q)" $cmp $key $cmp $key) -}}
+{{- end -}}
+{{- end -}}
 {{- include "common.safeName" (dict "name" (required "Component name is required" .cmp)) | trim -}}
 {{- end }}
 
@@ -180,11 +196,12 @@ Selectors are IMMUTABLE. These keys are therefore new-install-only on a live
 workload, exactly like `global.selectorLabels`; the supported use is
 reproducing an existing selector during a chart migration, not changing one.
 
-The component's own map is looked up in the three places a component can be
+The component's own map is looked up in the places a component can be
 declared, first hit wins:
   .Values.<key>                 workloads (Deployment/StatefulSet/DaemonSet/...)
   .Values.cronjobs.<key>
   .Values.jobs.<key>
+  .Values.scaledJobs.<key>
 where <key> is the component name with dashes swapped for underscores
 (`common.cmp.valuesKey`). Each step is guarded on the node actually being a
 map, so a component name that collides with an unrelated scalar or list value
@@ -199,7 +216,7 @@ Usage: {{ include "common.selectorLabels" $labelCtx | fromYaml }}
 {{- if $cmp -}}
   {{- $key := include "common.cmp.valuesKey" $cmp -}}
   {{- $own := dict -}}
-  {{- range $holder := (list $values (index $values "cronjobs") (index $values "jobs")) -}}
+  {{- range $holder := (list $values (index $values "cronjobs") (index $values "jobs") (index $values "scaledJobs")) -}}
     {{- if and (not $own) (kindIs "map" $holder) -}}
       {{- $node := index $holder $key -}}
       {{- if kindIs "map" $node -}}
@@ -290,6 +307,20 @@ Usage: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "pr
   {{- end -}}
 {{- end -}}
 {{ join "\n" $lines }}
+{{- end -}}
+
+{{/*
+common.labels for a pod template. `global.compat.chartLabelInPods: false` leaves
+out `helm.sh/chart`, whose value changes with every chart version and so restarts
+every pod on a chart bump that changes nothing else. 3.0 makes that the default.
+Usage: {{ include "common.labels.pod" $labelCtx }}
+*/}}
+{{- define "common.labels.pod" -}}
+{{- $labels := include "common.labels" . -}}
+{{- if not (dig "global" "compat" "chartLabelInPods" true (omit (default dict .Values))) -}}
+{{- $labels = regexReplaceAll "(?m)^helm\\.sh/chart:.*\n" $labels "" -}}
+{{- end -}}
+{{- $labels -}}
 {{- end -}}
 
 {{/*

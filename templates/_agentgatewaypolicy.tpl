@@ -22,12 +22,12 @@ Usage: {{ include "chart.agentgatewaypolicy" (dict "Values" .Values "Release" .R
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- /* The component's HTTPRoutes, by the names chart.httproute gives them: <cmp>, and common.httproute.entryName. */ -}}
 {{- $routes := list }}
-{{- if $componentValues.httpRoute }}
+{{- if include "common.enabled" $componentValues.httpRoute }}
 {{- $routes = append $routes $cmp }}
 {{- end }}
 {{- if kindIs "map" $componentValues.httpRoutes }}
 {{- range $name, $hr := $componentValues.httpRoutes }}
-{{- if $hr }}
+{{- if include "common.enabled" $hr }}
 {{- $routes = append $routes (include "common.httproute.entryName" (dict "cmp" $cmp "key" $name) | trim) }}
 {{- end }}
 {{- end }}

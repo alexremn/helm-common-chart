@@ -111,6 +111,14 @@ Usage: {{ include "common.probe" .Values.myComponent }}
   {{- $_ := set $probe $field $resolved }}
 {{- end }}
 
+{{- /* The kubelet cannot resolve a port name the container does not declare, and
+       the pod never becomes Ready. Checked for chart workloads only (`_root`). */ -}}
+{{- if and (hasKey . "_root") (has $probe.type (list "http" "tcp")) (not (regexMatch "^[0-9]+$" (toString $probe.port))) -}}
+  {{- $extraPorts := (default dict .extraContainerConfig).ports -}}
+  {{- if not (or $extraPorts (hasKey (default dict .ports) (toString $probe.port))) -}}
+    {{- fail (printf "component '%s': the %s probe port %q is not one of its ports, so the pod would never become Ready. Add it to `ports`, set `probes.port`, or set `probes: false`" (default "" ._cmp) $phase (toString $probe.port)) -}}
+  {{- end -}}
+{{- end -}}
 {{- if eq $probe.type "exec" -}}
 exec:
   command:
@@ -119,6 +127,11 @@ exec:
 httpGet:
   path: {{ $probe.path }}
   port: {{ $probe.port }}
+  {{- range $key := list "scheme" "host" }}
+  {{- with dig $key (dig $key nil $shared) $perPhase }}
+  {{ $key }}: {{ . | quote }}
+  {{- end }}
+  {{- end }}
   {{- $headers := dig "httpHeaders" (dig "httpHeaders" nil $shared) $perPhase }}
   {{- with $headers }}
   httpHeaders:
@@ -141,11 +154,13 @@ initialDelaySeconds: {{ $probe.initialDelaySeconds }}
 periodSeconds: {{ $probe.periodSeconds }}
 failureThreshold: {{ $probe.failureThreshold }}
 timeoutSeconds: {{ $probe.timeoutSeconds }}
-{{- $successThreshold := dig "successThreshold" (dig "successThreshold" nil $shared) $perPhase }}
+{{- /* Kubernetes accepts successThreshold above 1 only on readiness, and a grace
+       period only on the other two, so the shared value goes where it is valid. */}}
+{{- $successThreshold := dig "successThreshold" (ternary $shared.successThreshold nil (has $phase (list "" "readiness"))) $perPhase }}
 {{- with $successThreshold }}
 successThreshold: {{ . }}
 {{- end }}
-{{- $tgs := dig "terminationGracePeriodSeconds" (dig "terminationGracePeriodSeconds" nil $shared) $perPhase }}
+{{- $tgs := dig "terminationGracePeriodSeconds" (ternary nil $shared.terminationGracePeriodSeconds (eq $phase "readiness")) $perPhase }}
 {{- with $tgs }}
 terminationGracePeriodSeconds: {{ . }}
 {{- end }}
@@ -153,7 +168,8 @@ terminationGracePeriodSeconds: {{ . }}
 
 {{/*
 Configure liveness, readiness, and (optionally) startup probes.
-Can be disabled with probes.enabled=false. Per-phase override blocks are read
+Can be disabled with probes.enabled=false, or one phase with
+probes.<phase>=false (or probes.<phase>.enabled=false). Per-phase override blocks are read
 from .probes.startup, .probes.liveness, .probes.readiness; each falls back to
 shared .probes.<field> then global.probe.<field> then profile default.
 Usage: {{ include "common.probes" .Values.myComponent }}
@@ -172,14 +188,16 @@ Usage: {{ include "common.probes" .Values.myComponent }}
 {{- if $disabled -}}
 {{- /* probes disabled — emit nothing */ -}}
 {{- else -}}
-{{- if and (kindIs "map" $probesVal) (hasKey $probesVal "startup") }}
-startupProbe:
-  {{- include "common.probe" (merge (dict "_phase" "startup") .) | nindent 2 }}
+{{- $phases := ternary $probesVal dict (kindIs "map" $probesVal) -}}
+{{- range $phase := list "startup" "readiness" "liveness" }}
+{{- $conf := index $phases $phase }}
+{{- $off := eq (toString $conf) "false" }}
+{{- if kindIs "map" $conf }}{{ $off = eq (dig "enabled" true $conf) false }}{{- end }}
+{{- if and (not $off) (or (ne $phase "startup") (hasKey $phases "startup")) }}
+{{ $phase }}Probe:
+  {{- include "common.probe" (merge (dict "_phase" $phase) $) | nindent 2 }}
 {{- end }}
-readinessProbe:
-  {{- include "common.probe" (merge (dict "_phase" "readiness") .) | nindent 2 }}
-livenessProbe:
-  {{- include "common.probe" (merge (dict "_phase" "liveness") .) | nindent 2 }}
+{{- end }}
 {{- end }}
 {{- end -}}
 
@@ -517,6 +535,11 @@ Usage: {{ include "common.volumeMounts" .Values.myComponent }}
   {{- end }}
   {{- if hasKey . "readOnly" }}
   readOnly: {{ .readOnly }}
+  {{- end }}
+  {{- range $key := list "subPathExpr" "mountPropagation" "recursiveReadOnly" }}
+  {{- with index $ $key }}
+  {{ $key }}: {{ . | quote }}
+  {{- end }}
   {{- end }}
 {{- end }}
 

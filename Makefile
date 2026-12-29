@@ -74,7 +74,13 @@ SMOKE_VARIANTS := generic werf-legacy image-resolution features profile-generic 
                   pull-secrets-strings securitycontext-fields extra-services-options job-identity \
                   config-dict-layers config-env-unlisted keda-paused-zero configs-indented-file \
                   label-numeric extsecret-empty-data config-dict-verbatim job-identity-scalar-holder \
-                  extsecret-generated-only
+                  extsecret-generated-only \
+                  sidecar-privileges rbac-pod-identity extsecret-refresh-argocd extsecret-refresh-global \
+                  networkpolicy-egress-inferred servicemonitor-service keda-fallback keda-trigger-metadata \
+                  probes-phases probes-shared-fields enabled-false ingress-tls-empty-map \
+                  volumes-native compat-3-0 image-merge job-hooks-helm \
+                  service-traffic-distribution topology-spread-selector scaledjob all \
+                  all-configs all-config-dict all-same-name all-persistence-mixed sidecar-capabilities sidecar-drop-list disabled-entrypoints httproute-default-port httproute-rule-fields
 
 # Lint the smoke chart and render every value set. Used by CI.
 lint-smoke:
@@ -139,7 +145,7 @@ assert-smoke: render-smoke
 
 # Negative render checks — these fixtures MUST fail (invalid input rejected).
 # Not part of SMOKE_VARIANTS (would break render-smoke / golden-check).
-NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero persistence-nameless-size env-list-nameless networkpolicy-port-unresolved volume-unknown-type extsecret-no-properties config-dict-multidoc
+NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero persistence-nameless-size env-list-nameless networkpolicy-port-unresolved volume-unknown-type extsecret-no-properties rbac-no-serviceaccount keda-cron-no-end probe-port-unresolved component-hyphen-key httproute-port-unresolved extracontainerconfig-collision extrapodconfig-collision configs-glob-empty all-unknown-kind all-identity-conflict all-job-hyphen-key scaledjob-paused-count scaledjob-bad-number image-tag-over-string extraconfig-merge-key config-dict-multidoc
 
 lint-negative:
 	( cd $(SMOKE_DIR) && \

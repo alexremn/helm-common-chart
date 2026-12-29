@@ -1,0 +1,16 @@
+# A phase can be switched off, and a shared field stays off the phases on which
+# Kubernetes rejects it.
+# not: livenessProbe
+# not: startupProbe
+# want: successThreshold: 2 securityContext:
+# want: scheme: "HTTPS"
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  ports: { http: 8443 }
+  probes:
+    scheme: HTTPS
+    successThreshold: 2
+    terminationGracePeriodSeconds: 9
+    liveness: false
+    startup: { enabled: false }

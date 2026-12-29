@@ -83,6 +83,12 @@ subjects:
 {{- end }}
 
 {{- define "chart.rbac" }}
+{{- include "chart.rbac.component" . }}
+{{- include "chart.rbac.shared" . }}
+{{- end }}
+
+{{/* The component's own Role and ClusterRole, bound to its ServiceAccount. */}}
+{{- define "chart.rbac.component" }}
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
@@ -90,6 +96,10 @@ subjects:
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $saName := include "common.serviceAccountName" (dict "component" $componentValues "fallback" $cmp) }}
 {{- $saSubject := list (dict "kind" "ServiceAccount" "name" $saName "namespace" $.Release.Namespace) }}
+
+{{- if and (include "common.rbac.declared" $componentValues) (not (include "common.serviceAccount.exists" $componentValues)) }}
+{{- fail (printf "component '%s': rbac needs a ServiceAccount to bind to, but serviceAccount.create (or enabled) is false. Set serviceAccount.name to the one it runs as" $cmp) }}
+{{- end }}
 
 {{- /* Per-component namespaced Role + RoleBinding. */ -}}
 {{- with $componentValues.rbac }}
@@ -105,12 +115,18 @@ subjects:
 {{- end }}
 {{- end }}
 
-{{- /* Per-component cluster-scoped ClusterRole + ClusterRoleBinding. */ -}}
+{{- /* Per-component cluster-scoped ClusterRole + ClusterRoleBinding. Without the
+       namespace in the name, the same chart in two namespaces shares one binding
+       and the last release takes it from the other. 3.0 makes it the default. */ -}}
+{{- $clusterRoleName := printf "%s-%s" $svc $cmp }}
+{{- if dig "global" "compat" "namespacedClusterRoles" false (omit (default dict .Values)) }}
+{{- $clusterRoleName = printf "%s-%s" $clusterRoleName .Release.Namespace }}
+{{- end }}
 {{- with $componentValues.rbacCluster }}
 {{- with .clusterRole }}
 {{- include "chart._rbac.pair" (dict
     "kind" "ClusterRole"
-    "name" (printf "%s-%s" $svc $cmp)
+    "name" $clusterRoleName
     "labelCtx" $labelCtx
     "rules" .rules
     "subjects" $saSubject
@@ -119,7 +135,14 @@ subjects:
 {{- end }}
 {{- end }}
 
-{{- /* Top-level rbac map (freeform). */ -}}
+{{- end }}
+
+{{/* Top-level rbac map (freeform). */}}
+{{- define "chart.rbac.shared" }}
+{{- $svc := include "common.appName" . | trim }}
+{{- $cmp := include "common.componentName" . | trim }}
+{{- $env := include "common.environment" . | trim }}
+{{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $values := omit (default dict .Values) -}}
 {{- range $name, $val := dig "rbac" dict $values }}
 {{- include "chart._rbac.pair" (dict

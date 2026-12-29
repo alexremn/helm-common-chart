@@ -1,0 +1,6 @@
+# Egress rules imply the Egress policy type, as Kubernetes itself infers it.
+# want: policyTypes: - Ingress - Egress egress:
+render: [[chart.networkpolicy, worker]]
+worker:
+  networkPolicy:
+    egress: [{ to: [{ ipBlock: { cidr: 10.0.0.0/8 } }] }]

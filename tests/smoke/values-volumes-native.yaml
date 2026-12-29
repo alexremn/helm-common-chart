@@ -1,0 +1,19 @@
+# A volume in the Kubernetes shape is passed through, and file modes and mount
+# options are kept.
+# want: - name: tmp emptyDir: {}
+# want: - name: token projected: sources:
+# want: secretName: tls defaultMode: 256
+# want: name: settings defaultMode: 420
+# want: subPathExpr: "$(POD_NAME)" mountPropagation: "HostToContainer"
+# not: persistentVolumeClaim
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  probes: false
+  volumes:
+    - { name: tmp, emptyDir: {} }
+    - { name: token, projected: { sources: [{ serviceAccountToken: { path: token } }] } }
+    - { name: tls, type: secret, secretName: tls, defaultMode: 0400 }
+    - { name: settings, type: config, configMapName: settings, defaultMode: 0644 }
+  volumeMounts:
+    - { name: tmp, mountPath: /tmp, subPathExpr: $(POD_NAME), mountPropagation: HostToContainer }

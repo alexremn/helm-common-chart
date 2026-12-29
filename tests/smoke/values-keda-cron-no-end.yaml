@@ -1,0 +1,3 @@
+# error: scaling trigger cron requires `end`
+render: [[chart.scaledobject, worker]]
+worker: { scaling: { max: 5, triggers: [{ type: cron, start: "0 8 * * *", desiredReplicas: 3 }] } }

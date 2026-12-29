@@ -1,0 +1,134 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: api
+      app.kubernetes.io/instance: smoke
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: custom
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+rules:
+  - apiGroups:
+    - ""
+    resources:
+    - pods
+    verbs:
+    - get
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: api
+subjects:
+  - kind: ServiceAccount
+    name: custom
+    namespace: default
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  replicas: 1
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: api
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: common-smoke
+        app.kubernetes.io/component: api
+        helm.sh/environment: "default"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/app:1.0.0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: custom
+      automountServiceAccountToken: false

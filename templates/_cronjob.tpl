@@ -61,7 +61,7 @@ spec:
       template:
         metadata:
           labels:
-            {{- include "common.labels" $labelCtx | nindent 12 }}
+            {{- include "common.labels.pod" $labelCtx | nindent 12 }}
           {{- $podAnn := include "common.podAnnotations" $componentValues | trim }}
           {{- if $podAnn }}
           annotations:

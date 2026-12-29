@@ -1,0 +1,18 @@
+# Privileges granted to the main container stay with it; its restrictions are
+# inherited by sidecars and init containers.
+# want: privileged: true readOnlyRootFilesystem: true capabilities: add: - NET_ADMIN
+# want: - name: logger image: ghcr.io/example/logger:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL readOnlyRootFilesystem: true
+# want: - name: init image: ghcr.io/example/init:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL readOnlyRootFilesystem: true
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  annotations: { ignore-check.kube-linter.io/privileged-container: the case under test }
+  probes: false
+  securityContext:
+    container:
+      privileged: true
+      allowPrivilegeEscalation: true
+      readOnlyRootFilesystem: true
+      capabilities: { add: [NET_ADMIN] }
+  sidecars: { logger: { image: ghcr.io/example/logger:1.0.0 } }
+  initContainers: { init: { image: ghcr.io/example/init:1.0.0 } }

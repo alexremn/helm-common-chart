@@ -1,0 +1,4 @@
+# error: probe port "http" is not one of its ports
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker: { ports: { metrics: 9090 } }

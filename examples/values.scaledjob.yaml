@@ -1,0 +1,28 @@
+# Example values for chart.scaledjob (KEDA ScaledJob)
+# Use as: -f examples/values.scaledjob.yaml
+
+name: media
+environment: prod
+
+scaledJobs:
+  encode:
+    image:
+      repository: ghcr.io/example/encoder
+      tag: "1.0.0"
+    activeDeadlineSeconds: 3600
+    scaling:
+      max: 20
+      scalingStrategy:
+        strategy: accurate
+      triggers:
+        - type: aws-sqs-queue
+          queueURL: https://sqs.eu-west-1.amazonaws.com/123456789012/encode
+          queueLength: 1
+          awsRegion: eu-west-1
+          authenticationRef:
+            name: sqs
+
+triggerAuthentications:
+  sqs:
+    podIdentity:
+      provider: aws

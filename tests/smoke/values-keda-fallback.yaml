@@ -1,0 +1,14 @@
+# No fallback unless asked for: on a failing trigger the HPA then holds the
+# current replica count instead of dropping to one.
+# want: restoreToOriginalReplicaCount: false triggers: - type: prometheus
+# want: fallback: failureThreshold: 3 replicas: 2
+# want: fallback: behavior: currentReplicasIfHigher failureThreshold: 5 replicas: 4
+global: { prometheusEndpoint: "http://prometheus.example:9090", emitEnvironmentLabel: false }
+render: [[chart.scaledobject, none], [chart.scaledobject, number], [chart.scaledobject, full]]
+none: { scaling: { max: 5, triggers: [{ type: prometheus, query: up, threshold: 5 }] } }
+number: { scaling: { max: 5, fallback: 2, triggers: [{ type: prometheus, query: up, threshold: 5 }] } }
+full:
+  scaling:
+    max: 5
+    fallback: { replicas: 4, failureThreshold: 5, behavior: currentReplicasIfHigher }
+    triggers: [{ type: prometheus, query: up, threshold: 5 }]

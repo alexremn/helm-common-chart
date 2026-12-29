@@ -120,7 +120,9 @@ data:
 {{- fail (printf "configs.%s: fromFiles/binaryFromFiles read files from your chart, so every chart.* include that renders or checksums this ConfigMap needs \"Files\" .Files in its dict" $name) }}
 {{- end }}
 {{- range $glob := $val.fromFiles | default list }}
-{{- range $path, $content := $.Files.Glob $glob }}
+{{- $files := $.Files.Glob $glob }}
+{{- if not $files }}{{ fail (printf "configs.%s.fromFiles: %q matches no file in the chart" $name $glob) }}{{- end }}
+{{- range $path, $content := $files }}
   {{- /* YAML takes the indentation from the first line, so when that one is indented it has to be stated. */}}
   {{ base $path }}: |{{ if regexMatch "^\\n* " (toString $content) }}2{{ end }}
     {{- $content | toString | nindent 4 }}
@@ -129,7 +131,9 @@ data:
 {{- if $val.binaryFromFiles }}
 binaryData:
 {{- range $glob := $val.binaryFromFiles }}
-{{- range $path, $content := $.Files.Glob $glob }}
+{{- $files := $.Files.Glob $glob }}
+{{- if not $files }}{{ fail (printf "configs.%s.binaryFromFiles: %q matches no file in the chart" $name $glob) }}{{- end }}
+{{- range $path, $content := $files }}
   {{ base $path }}: {{ $content | toString | b64enc | quote }}
 {{- end }}
 {{- end }}

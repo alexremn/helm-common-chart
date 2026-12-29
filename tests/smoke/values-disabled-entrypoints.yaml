@@ -1,0 +1,15 @@
+# `enabled: false` on a component is a chart.all switch. An entrypoint included by
+# hand renders it as ever, its policy and role with it.
+# want: serviceAccountName: custom
+# want: kind: ServiceAccount metadata: name: custom
+# want: kind: Role metadata: name: api
+# want: policyTypes: - Ingress - Egress
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, api], [chart.serviceaccount, api], [chart.rbac, api], [chart.networkpolicy, api]]
+api:
+  workloadKind: Deployment
+  enabled: false
+  probes: false
+  serviceAccount: { name: custom }
+  rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } }
+  networkPolicy: { policyTypes: [Ingress, Egress] }

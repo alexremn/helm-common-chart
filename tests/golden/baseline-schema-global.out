@@ -198,12 +198,9 @@ spec:
   maxReplicaCount: 3
   advanced:
     restoreToOriginalReplicaCount: false
-  fallback:
-    failureThreshold: 3
-    replicas: 1
   triggers:
     - type: prometheus
       metadata:
-        serverAddress: "http://prometheus.monitoring:9090"
+        query: vector(1)
+        serverAddress: http://prometheus.monitoring:9090
         threshold: "1"
-        query: "vector(1)"

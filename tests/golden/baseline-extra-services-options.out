@@ -88,6 +88,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
+    helm-common-chart/extra-service: "internal"
 spec:
   type: ClusterIP
   sessionAffinity: ClientIP
@@ -114,6 +115,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
+    helm-common-chart/extra-service: "node"
 spec:
   type: NodePort
   ports:
@@ -140,6 +142,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
+    helm-common-chart/extra-service: "public"
 spec:
   type: LoadBalancer
   externalTrafficPolicy: Local
@@ -168,6 +171,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
+    helm-common-chart/extra-service: "untyped"
 spec:
   type: ClusterIP
   sessionAffinity: None

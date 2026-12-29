@@ -38,6 +38,20 @@ spec:
   selector:
     matchLabels:
       {{- include "common.labels.matchLabels" $labelCtx | nindent 6 }}
+    {{- /* All Services of a component share these labels, so with a headless or an
+           extra Service next to the main one every pod is scraped more than once. */}}
+    {{- $service := default "" $sm.service }}
+    {{- if eq $service "main" }}
+    matchExpressions:
+      - key: service.kubernetes.io/headless
+        operator: DoesNotExist
+      - key: helm-common-chart/extra-service
+        operator: DoesNotExist
+    {{- else if eq $service "headless" }}
+      service.kubernetes.io/headless: "true"
+    {{- else if $service }}
+    {{- fail (printf "%s.serviceMonitor.service must be main or headless, got %q" $cmp $service) }}
+    {{- end }}
   endpoints:
     - port: {{ required "serviceMonitor.portName is required" $sm.portName | quote }}
       path: {{ default "/metrics" $sm.path }}

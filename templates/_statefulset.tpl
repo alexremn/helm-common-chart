@@ -31,7 +31,7 @@ spec:
     {{- end }}
   podManagementPolicy: {{ default "OrderedReady" $componentValues.podManagementPolicy | quote }}
   minReadySeconds: {{ default 0 $componentValues.minReadySeconds }}
-  {{- if not (or $componentValues.scaling $componentValues.hpa) }}
+  {{- if not (or (include "common.enabled" $componentValues.scaling) (include "common.enabled" $componentValues.hpa)) }}
   {{- /* Defaults apply only when unset/null: `default`/`with` would also discard an explicit 0. */}}
   replicas: {{ ternary 1 (int $componentValues.replicas) (kindIs "invalid" $componentValues.replicas) }}
   {{- end }}
@@ -50,7 +50,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "common.labels" $labelCtx | nindent 8 }}
+        {{- include "common.labels.pod" $labelCtx | nindent 8 }}
       {{- $podAnn := include "common.podAnnotations" $componentValues | trim }}
       {{- $configChecksum := include "common.configChecksum" (dict "root" $ "component" $componentValues "cmp" $cmp) | trim }}
       {{- include "common.podTemplate.annotations" (dict "configChecksum" $configChecksum "podAnnotations" $podAnn) }}

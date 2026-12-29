@@ -1,0 +1,31 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: worker-main-ingress
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  tls:
+    - hosts:
+        - app.example.com
+      secretName: worker-main-ingress
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+        -
+          path: /
+          pathType: ImplementationSpecific
+          backend:
+            service:
+              name: worker
+              port:
+                name: http

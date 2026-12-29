@@ -1,0 +1,6 @@
+# The ServiceAccount of the job would not be rendered: `web` is read from the top level.
+# error: jobs.web
+renderAll: true
+global: { image: ghcr.io/example/app:1.0.0 }
+web: { workloadKind: Deployment, probes: false }
+jobs: { web: { serviceAccount: { name: migrator } } }

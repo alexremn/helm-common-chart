@@ -44,6 +44,7 @@ name: my-app
 environment: dev
 
 web:
+  workloadKind: Deployment
   replicas: 2
   image:
     repository: ghcr.io/example/my-app
@@ -55,18 +56,24 @@ web:
 And in your chart's `templates/all.yaml`:
 
 ```yaml
+{{ include "chart.all" . }}
+```
+
+This renders every component with a `workloadKind`, with the Service, autoscaler, routes, RBAC and so on that its values ask for, plus all jobs and shared objects ([details](./docs/values-reference.md#rendering-the-whole-chart)). To choose the objects yourself, include the entrypoints one by one instead:
+
+```yaml
 {{ include "chart.deployment" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web") }}
 ---
 {{ include "chart.service" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "web") }}
 ```
 
-Each per-resource template is invoked the same way — pass a `dict` carrying the root `Values`/`Release`/`Chart` plus a `cmp` key naming the component subtree to render (here, `web`). Available entrypoints include `chart.deployment`, `chart.statefulset`, `chart.daemonset`, `chart.job`, `chart.cronjob`, `chart.service`, `chart.service.headless`, `chart.ingress`, `chart.httproute`, `chart.agentgatewaypolicy`, `chart.networkpolicy`, `chart.configmap`, `chart.binaryconfigmap`, `chart.secret`, `chart.extsecret`, `chart.serviceaccount`, `chart.rbac`, `chart.hpa`, `chart.vpa`, `chart.scaledobject`, `chart.triggerauth`, `chart.pdb`, `chart.pvc`, `chart.podmonitor`, `chart.servicemonitor`, `chart.prometheusrule`, `chart.priorityclass`.
+Each of them is invoked the same way — pass a `dict` carrying the root `Values`/`Release`/`Chart` plus a `cmp` key naming the component subtree to render (here, `web`). Available entrypoints include `chart.deployment`, `chart.statefulset`, `chart.daemonset`, `chart.job`, `chart.cronjob`, `chart.scaledjob`, `chart.service`, `chart.service.headless`, `chart.ingress`, `chart.httproute`, `chart.agentgatewaypolicy`, `chart.networkpolicy`, `chart.configmap`, `chart.binaryconfigmap`, `chart.secret`, `chart.extsecret`, `chart.serviceaccount`, `chart.rbac`, `chart.hpa`, `chart.vpa`, `chart.scaledobject`, `chart.triggerauth`, `chart.pdb`, `chart.pvc`, `chart.podmonitor`, `chart.servicemonitor`, `chart.prometheusrule`, `chart.priorityclass`.
 
 See [`tests/smoke/templates/all.yaml`](./tests/smoke/templates/all.yaml) for a complete consumer-side template wiring multiple resources, and [`examples/`](./examples/) for richer fixtures (HPA, VPA, NetworkPolicy, ServiceMonitor, profiles, the [ArgoCD dialect](./examples/values.argocd.yaml), etc.).
 
 ## What's inside
 
-Workloads: Deployment, StatefulSet, DaemonSet, Job, CronJob
+Workloads: Deployment, StatefulSet, DaemonSet, Job, CronJob, KEDA ScaledJob
 Networking: Service, Ingress, HTTPRoute (Gateway API), AgentgatewayPolicy (agentgateway), NetworkPolicy
 Scaling: HPA, VPA, KEDA ScaledObject + TriggerAuthentication, PodDisruptionBudget
 Observability: ServiceMonitor, PodMonitor, PrometheusRule

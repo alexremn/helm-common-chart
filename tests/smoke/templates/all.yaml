@@ -1,3 +1,6 @@
+{{- if .Values.renderAll }}
+{{ include "chart.all" . }}
+{{- else }}
 {{- /* Existing helpers (1.3.x) — gated on .Values.web / .Values.stateful /
        .Values.jobs / .Values.cronjobs presence so new-resource fixtures that
        don't define a `web` component (e.g. values-daemonset.yaml) don't
@@ -239,4 +242,5 @@ metadata:
   name: version-probe
   labels:
     {{- include "common.labels" (dict "cmp" "web" "release" "1234" "version" . "Values" $.Values) | nindent 4 }}
+{{- end }}
 {{- end }}

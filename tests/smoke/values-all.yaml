@@ -1,0 +1,50 @@
+# chart.all renders everything the values declare, each shared object once.
+# want: kind: Deployment metadata: name: api
+# want: kind: StatefulSet metadata: name: db
+# want: kind: Service metadata: name: db-headless
+# want: kind: ServiceAccount metadata: name: api
+# want: kind: ConfigMap metadata: name: api
+# want: kind: HorizontalPodAutoscaler metadata: name: db
+# want: scaleTargetRef: apiVersion: apps/v1 kind: StatefulSet name: db
+# want: kind: Job metadata: name: migrate
+# want: kind: CronJob metadata: name: cleanup
+# want: kind: ScaledJob metadata: name: encode
+# want: kind: Ingress metadata: name: api-main-ingress
+# want: kind: PrometheusRule metadata: name: alerts
+# want: kind: Role metadata: name: shared-reader
+# want: kind: NetworkPolicy metadata: name: default-deny
+# not: disabled-worker
+# not: some-subchart
+# not: kind: DaemonSet
+renderAll: true
+global:
+  image: ghcr.io/example/app:1.0.0
+  secretStore: vault
+api:
+  workloadKind: Deployment
+  ports: { http: 8080 }
+  rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } }
+  ingress: { main: { domains: [app.example.com] } }
+  networkPolicy: { enabled: true }
+  configmap: { data: { MODE: api } }
+  pdb: { minAvailable: 1 }
+  persistence: { name: cache, size: 1Gi }
+db:
+  workloadKind: StatefulSet
+  ports: { http: 5432 }
+  hpa: { maxReplicas: 3 }
+  persistence: { name: data, size: 10Gi }
+worker:
+  workloadKind: Deployment
+  probes: false
+disabled_worker: { workloadKind: Deployment, enabled: false }
+# Values of a dependency: `kind` alone does not make it a component.
+some-subchart: { kind: DaemonSet }
+jobs: { migrate: { hook: PreSync } }
+cronjobs: { cleanup: { schedule: "0 3 * * *", serviceAccount: {} } }
+scaledJobs: { encode: { scaling: { max: 5, triggers: [{ type: cron, start: "0 8 * * *", end: "0 20 * * *", desiredReplicas: 1 }] } } }
+secrets: { app: { secretKey: app/db, properties: [TOKEN] } }
+nativeSecrets: { boot: { stringData: { A: b } } }
+prometheusRules: { alerts: { groups: [] } }
+rbac: { shared-reader: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } }
+networkPolicies: { default-deny: { podSelector: {}, policyTypes: [Ingress] } }

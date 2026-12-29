@@ -528,21 +528,18 @@ spec:
   maxReplicaCount: 3
   advanced:
     restoreToOriginalReplicaCount: false
-  fallback:
-    failureThreshold: 3
-    replicas: 1
   triggers:
     - type: kafka
       metadata:
-        bootstrapServers: "kafka:9092"
-        consumerGroup: "g"
-        topic: "t"
+        bootstrapServers: kafka:9092
+        consumerGroup: g
         lagThreshold: "1000000"
+        topic: t
     - type: kafka
       metadata:
-        bootstrapServers: "kafka:9092"
-        consumerGroup: "g"
-        topic: "t2"
+        bootstrapServers: kafka:9092
+        consumerGroup: g
+        topic: t2
     - type: postgresql
       metadata:
         targetQueryValue: "2000000"

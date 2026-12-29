@@ -1,0 +1,4 @@
+# error: autoscaling.keda.sh/paused
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.scaledjob, encode]]
+scaledJobs: { encode: { scaling: { pausedReplicaCount: 0, triggers: [{ type: cpu }] } } }

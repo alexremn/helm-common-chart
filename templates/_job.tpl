@@ -23,16 +23,30 @@ metadata:
   {{- /* Under ArgoCD a Job is an ordinary tracked resource: its spec.template
          is immutable, so the first change fails the apply, and when nothing
          changed the completed Job already matches desired state and never
-         re-runs. An ArgoCD hook with BeforeHookCreation fixes both. */ -}}
+         re-runs. A hook with BeforeHookCreation fixes both, and a plain Helm
+         upgrade has the same problem and the same fix. */ -}}
   {{- $jobExtra := dict }}
   {{- $hook := dig "hook" "" $componentValues }}
-  {{- if and $hook (ne $hook "Skip") (eq (include "common.deployTool" .) "argocd") }}
-  {{- $valid := list "PreSync" "Sync" "PostSync" "Skip" }}
-  {{- if not (has $hook $valid) }}
-  {{- fail (printf "Unknown jobs.%s.hook %q. Valid values: %s." $cmp $hook (join ", " $valid)) }}
+  {{- $tool := include "common.deployTool" . }}
+  {{- if and $hook (ne $tool "werf") }}
+  {{- $helmHooks := dict "PreSync" "pre-install,pre-upgrade" "Sync" "" "PostSync" "post-install,post-upgrade" "Skip" "" }}
+  {{- if not (hasKey $helmHooks $hook) }}
+  {{- fail (printf "Unknown jobs.%s.hook %q. Valid values: PreSync, Sync, PostSync, Skip." $cmp $hook) }}
   {{- end }}
+  {{- $deletePolicy := dig "hookDeletePolicy" "BeforeHookCreation" $componentValues }}
+  {{- $weight := $componentValues.hookWeight }}
+  {{- if and (eq $tool "argocd") (ne $hook "Skip") }}
   {{- $_ := set $jobExtra "argocd.argoproj.io/hook" $hook }}
-  {{- $_ := set $jobExtra "argocd.argoproj.io/hook-delete-policy" (dig "hookDeletePolicy" "BeforeHookCreation" $componentValues) }}
+  {{- $_ := set $jobExtra "argocd.argoproj.io/hook-delete-policy" $deletePolicy }}
+  {{- if not (kindIs "invalid" $weight) }}{{ $_ := set $jobExtra "argocd.argoproj.io/sync-wave" (include "common.toString" $weight) }}{{- end }}
+  {{- else if and (eq $tool "generic") (index $helmHooks $hook) }}
+  {{- $_ := set $jobExtra "helm.sh/hook" (index $helmHooks $hook) }}
+  {{- /* BeforeHookCreation -> before-hook-creation */}}
+  {{- $_ := set $jobExtra "helm.sh/hook-delete-policy" (regexReplaceAll "([a-z])([A-Z])" $deletePolicy "${1}-${2}" | lower) }}
+  {{- if not (kindIs "invalid" $weight) }}{{ $_ := set $jobExtra "helm.sh/hook-weight" (include "common.toString" $weight) }}{{- end }}
+  {{- /* helm.sh/* annotations written by hand win. */}}
+  {{- range $key, $_ := $componentValues.annotations }}{{ $jobExtra = omit $jobExtra $key }}{{- end }}
+  {{- end }}
   {{- end }}
   {{- include "common.workload.annotations" (dict "root" . "component" $componentValues "extra" $jobExtra) }}
 spec:
@@ -68,7 +82,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "common.labels" $labelCtx | nindent 8 }}
+        {{- include "common.labels.pod" $labelCtx | nindent 8 }}
       {{- $podAnn := include "common.podAnnotations" $componentValues | trim }}
       {{- if $podAnn }}
       annotations:

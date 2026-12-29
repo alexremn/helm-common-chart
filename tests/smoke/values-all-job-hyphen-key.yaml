@@ -1,0 +1,4 @@
+# error: is read from the key "db_migrate"
+renderAll: true
+global: { image: ghcr.io/example/app:1.0.0 }
+jobs: { db-migrate: { serviceAccount: {} } }

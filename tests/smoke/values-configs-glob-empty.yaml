@@ -1,0 +1,3 @@
+# error: configs.files.fromFiles: "files/typo*.conf" matches no file
+render: [[chart.configmap, web]]
+configs: { files: { fromFiles: ["files/typo*.conf"] } }

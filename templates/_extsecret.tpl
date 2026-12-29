@@ -117,6 +117,9 @@ template:
 {{- end }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 
+{{- /* Elsewhere force-sync reconciles on every deploy. ArgoCD gets no force-sync, so
+       there the interval is the only thing that picks up a rotated secret. */ -}}
+{{- $refreshInterval := dig "global" "externalSecrets" "refreshInterval" (ternary "1h" "10000h" (eq (include "common.deployTool" .) "argocd")) $values }}
 {{- if $secrets }}
 {{- range $name, $val := $secrets }}
 ---
@@ -137,7 +140,7 @@ metadata:
     {{- $ann | nindent 4 }}
   {{- end }}
 spec:
-  refreshInterval: {{ dig "refreshInterval" "10000h" $val | quote }}
+  refreshInterval: {{ dig "refreshInterval" $refreshInterval $val | quote }}
   secretStoreRef:
     name: {{ required (printf "secrets.%s.secretStore (or global.secretStore) is required for ExternalSecret" $name) (coalesce (dig "secretStore" "" $val) $globalStore) }}
     {{- $kind := dig "secretStoreKind" "ClusterSecretStore" $val }}
