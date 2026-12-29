@@ -1,0 +1,5 @@
+# A tag cannot be layered over a ready-made global image string.
+# error: Image map must include either 'image' or 'repository'
+global: { image: { image: "ghcr.io/example/app:1.0.0" } }
+render: [[chart.deployment, worker]]
+worker: { probes: false, image: { tag: 2.0.0 } }

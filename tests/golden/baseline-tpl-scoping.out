@@ -194,12 +194,9 @@ spec:
   maxReplicaCount: 3
   advanced:
     restoreToOriginalReplicaCount: false
-  fallback:
-    failureThreshold: 3
-    replicas: 1
   triggers:
     - type: prometheus
       metadata:
-        serverAddress: "http://prometheus.monitoring.svc:9090"
+        query: rate(http_requests_total{app='ghcr.io/example/web'}[1m])
+        serverAddress: http://prometheus.monitoring.svc:9090
         threshold: "100"
-        query: "rate(http_requests_total{app='ghcr.io/example/web'}[1m])"

@@ -38,7 +38,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -46,7 +46,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -101,7 +101,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -109,7 +109,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -164,7 +164,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -172,7 +172,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -226,7 +226,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -234,7 +234,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -295,7 +295,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -303,7 +303,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -363,7 +363,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -371,7 +371,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -431,7 +431,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -439,7 +439,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -500,7 +500,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -508,7 +508,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -568,7 +568,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -576,7 +576,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -643,7 +643,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -651,7 +651,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -717,7 +717,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -725,7 +725,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -791,7 +791,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -799,7 +799,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /health_check/full
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 5
@@ -866,7 +866,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -874,7 +874,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -933,7 +933,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -941,7 +941,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -1247,10 +1247,10 @@ spec:
   triggers:
     - type: cron
       metadata:
-        timezone: "UTC"
-        start: "0 8 * * *"
-        end: "0 20 * * *"
         desiredReplicas: "3"
+        end: 0 20 * * *
+        start: 0 8 * * *
+        timezone: UTC
 ---
 # Source: common-smoke/templates/all.yaml
 apiVersion: keda.sh/v1alpha1
@@ -1275,13 +1275,10 @@ spec:
   maxReplicaCount: 3
   advanced:
     restoreToOriginalReplicaCount: false
-  fallback:
-    failureThreshold: 3
-    replicas: 1
   triggers:
     - type: cron
       metadata:
-        timezone: "UTC"
-        start: "0 8 * * *"
-        end: "0 20 * * *"
         desiredReplicas: "3"
+        end: 0 20 * * *
+        start: 0 8 * * *
+        timezone: UTC

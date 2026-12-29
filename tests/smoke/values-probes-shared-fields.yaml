@@ -1,0 +1,7 @@
+# want: livenessProbe: httpGet: path: /healthz port: http initialDelaySeconds: 0 periodSeconds: 10 failureThreshold: 3 timeoutSeconds: 1 terminationGracePeriodSeconds: 9
+# want: readinessProbe: httpGet: path: /healthz port: http initialDelaySeconds: 0 periodSeconds: 10 failureThreshold: 3 timeoutSeconds: 1 successThreshold: 2 livenessProbe:
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  ports: { http: 8080 }
+  probes: { successThreshold: 2, terminationGracePeriodSeconds: 9 }

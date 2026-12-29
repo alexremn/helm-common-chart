@@ -1,0 +1,4 @@
+# The only port may be one that must not be public, so it is not assumed.
+# error: set httpRoute port
+render: [[chart.httproute, worker]]
+worker: { ports: { metrics: 9090 }, httpRoute: { parentRefs: [{ name: gateway }] } }

@@ -46,7 +46,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: metrics
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3
@@ -54,7 +54,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /healthz
-              port: http
+              port: metrics
             initialDelaySeconds: 0
             periodSeconds: 10
             failureThreshold: 3

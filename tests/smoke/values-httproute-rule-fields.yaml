@@ -1,0 +1,13 @@
+# Rule fields the chart has no key for are passed on; its own `port` key is not.
+# want: - backendRefs: - name: api port: 9000 timeouts: request: 10s retry: attempts: 3
+# not: 9000 timeouts: request: 10s port:
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.httproute, api]]
+api:
+  ports: { grpc: 9000 }
+  httpRoute:
+    parentRefs: [{ name: gateway }]
+    rules:
+      - port: 9000
+        timeouts: { request: 10s }
+        retry: { attempts: 3 }

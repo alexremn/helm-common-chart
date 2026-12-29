@@ -1,0 +1,6 @@
+# With top-level configs, chart.all renders those and no per-component one.
+# want: kind: ConfigMap metadata: name: settings
+renderAll: true
+global: { image: ghcr.io/example/app:1.0.0 }
+configs: { settings: { data: { MODE: shared }, fromFiles: [files/app.conf] } }
+api: { workloadKind: Deployment, probes: false, rollOnConfigChange: true, configmap: { data: { MODE: api } } }

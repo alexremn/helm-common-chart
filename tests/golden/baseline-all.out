@@ -1,0 +1,744 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: api
+      app.kubernetes.io/instance: smoke
+  policyTypes:
+    - Ingress
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: api
+      app.kubernetes.io/instance: smoke
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cleanup
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: cleanup
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: boot
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: shared
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+type: Opaque
+stringData:
+  A: "b"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+data:
+  MODE: "api"
+---
+# Source: common-smoke/templates/all.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: cache
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: "1Gi"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: shared-reader
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: shared
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+rules:
+  - apiGroups:
+    - ""
+    resources:
+    - pods
+    verbs:
+    - get
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+rules:
+  - apiGroups:
+    - ""
+    resources:
+    - pods
+    verbs:
+    - get
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: api
+subjects:
+  - kind: ServiceAccount
+    name: api
+    namespace: default
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    app.kubernetes.io/instance: smoke
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: db
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 5432
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: db
+    app.kubernetes.io/instance: smoke
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-headless
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: db
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+    service.kubernetes.io/headless: "true"
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: 5432
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: db
+    app.kubernetes.io/instance: smoke
+  publishNotReadyAddresses: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  replicas: 1
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: api
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: common-smoke
+        app.kubernetes.io/component: api
+        helm.sh/environment: "default"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/app:1.0.0
+          imagePullPolicy: "IfNotPresent"
+          ports:
+          - name: http
+            containerPort: 8080
+            protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+          volumeMounts:
+            - name: cache
+              mountPath: /mnt/cache
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: api
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: cache
+      automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  replicas: 1
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 25%
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: worker
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: common-smoke
+        app.kubernetes.io/component: worker
+        helm.sh/environment: "default"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: worker
+          image: ghcr.io/example/app:1.0.0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: db
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: db
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: db
+  minReplicas: 1
+  maxReplicas: 3
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: db
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  serviceName: "db-headless"
+  updateStrategy:
+    type: "RollingUpdate"
+  podManagementPolicy: "OrderedReady"
+  minReadySeconds: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: common-smoke
+      app.kubernetes.io/component: db
+      app.kubernetes.io/instance: smoke
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: common-smoke
+        app.kubernetes.io/component: db
+        helm.sh/environment: "default"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: db
+          image: ghcr.io/example/app:1.0.0
+          imagePullPolicy: "IfNotPresent"
+          ports:
+          - name: http
+            containerPort: 5432
+            protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /mnt/data
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          helm.sh/chart: common-smoke-0.1.0
+          app.kubernetes.io/name: common-smoke
+          app.kubernetes.io/component: db
+          helm.sh/environment: "default"
+          app.kubernetes.io/instance: smoke
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/version: "7.8.9"
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: "10Gi"
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: cleanup
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: "Forbid"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            helm.sh/chart: common-smoke-0.1.0
+            app.kubernetes.io/name: common-smoke
+            app.kubernetes.io/component: cleanup
+            helm.sh/environment: "default"
+            app.kubernetes.io/instance: smoke
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/version: "7.8.9"
+        spec:
+          containers:
+            - name: cleanup
+              image: ghcr.io/example/app:1.0.0
+              imagePullPolicy: "IfNotPresent"
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                  - ALL
+          restartPolicy: "Never"
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          serviceAccountName: cleanup
+          automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api-main-ingress
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: api
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+        -
+          path: /
+          pathType: ImplementationSpecific
+          backend:
+            service:
+              name: api
+              port:
+                name: http
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: app
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: shared
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    force-sync: "<NOW>"
+spec:
+  refreshInterval: "10000h"
+  secretStoreRef:
+    name: vault
+    kind: ClusterSecretStore
+  target:
+    name: app
+    creationPolicy: Owner
+  data:
+      - secretKey: TOKEN
+        remoteRef:
+          key: app/db
+          property: TOKEN
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alerts
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  groups:
+    []
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: encode
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: encode
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  pollingInterval: 30
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTargetRef:
+    backoffLimit: 0
+    template:
+      metadata:
+        labels:
+          helm.sh/chart: common-smoke-0.1.0
+          app.kubernetes.io/name: common-smoke
+          app.kubernetes.io/component: encode
+          helm.sh/environment: "default"
+          app.kubernetes.io/instance: smoke
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/version: "7.8.9"
+      spec:
+        containers:
+          - name: encode
+            image: ghcr.io/example/app:1.0.0
+            imagePullPolicy: "IfNotPresent"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+        restartPolicy: "Never"
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+        automountServiceAccountToken: false
+  triggers:
+    - type: cron
+      metadata:
+        desiredReplicas: "1"
+        end: 0 20 * * *
+        start: 0 8 * * *
+        timezone: Etc/UTC
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: migrate
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: common-smoke-0.1.0
+        app.kubernetes.io/name: common-smoke
+        app.kubernetes.io/component: migrate
+        helm.sh/environment: "default"
+        app.kubernetes.io/instance: smoke
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: "7.8.9"
+    spec:
+      containers:
+        - name: migrate
+          image: ghcr.io/example/app:1.0.0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+      restartPolicy: "Never"
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false

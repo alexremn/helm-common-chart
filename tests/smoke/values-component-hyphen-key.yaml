@@ -1,0 +1,4 @@
+# error: is read from the key "my_worker"
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.pdb, my-worker]]
+my-worker: { pdb: { minAvailable: 2 } }

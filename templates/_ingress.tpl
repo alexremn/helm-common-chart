@@ -165,9 +165,9 @@ spec:
   {{- /* F6: Only emit `tls:` when the consumer opts in. A consumer omitting
          `tls:` (or setting it to `false`) gets a plain HTTP Ingress instead of
          a malformed block that references a non-existent Secret. An empty map
-         (`tls: {}`) or `tls: true` is still truthy, preserving the auto-host
-         + auto-secretName behaviour for consumers that explicitly request it. */ -}}
-  {{- if $conf.tls }}
+         (`tls: {}`) or `tls: true` asks for the auto-host + auto-secretName
+         behaviour. The map is tested by kind: an empty one is falsy. */ -}}
+  {{- if or $conf.tls (kindIs "map" $conf.tls) }}
   {{- include "ingress.tls" (dict "conf" $conf "secretName" $ingressName) | trim | nindent 2 }}
   {{- end }}
   {{- include "ingress.rules" (dict "conf" $conf "cmp" $cmp) | trim | nindent 2 }}

@@ -169,29 +169,26 @@ spec:
   maxReplicaCount: 5
   advanced:
     restoreToOriginalReplicaCount: false
-  fallback:
-    failureThreshold: 3
-    replicas: 1
   triggers:
     - type: redis
       metadata:
-        listName: "queue"
-        listLength: "10"
-        addressFromEnv: "REDIS_HOST"
+        addressFromEnv: REDIS_HOST
         enableTLS: "false"
-        usernameFromEnv: "REDIS_USERNAME"
-        passwordFromEnv: "REDIS_PASSWORD"
+        listLength: "10"
+        listName: queue
+        passwordFromEnv: REDIS_PASSWORD
+        usernameFromEnv: REDIS_USERNAME
     - type: redis
       metadata:
-        listName: "queue-default"
-        listLength: "10"
-        addressFromEnv: "REDIS_HOST"
+        addressFromEnv: REDIS_HOST
         enableTLS: "true"
-        usernameFromEnv: "REDIS_USERNAME"
-        passwordFromEnv: "REDIS_PASSWORD"
+        listLength: "10"
+        listName: queue-default
+        passwordFromEnv: REDIS_PASSWORD
+        usernameFromEnv: REDIS_USERNAME
     - type: prometheus
       metadata:
-        serverAddress: "http://prometheus.example:9090"
-        threshold: "5"
-        query: "sum(rate(http_requests_total[1m]))"
         ignoreNullValues: "false"
+        query: sum(rate(http_requests_total[1m]))
+        serverAddress: http://prometheus.example:9090
+        threshold: "5"

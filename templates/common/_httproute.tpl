@@ -20,6 +20,7 @@ Expects:
 {{- $hr := .hr }}
 {{- $svcName := .svcName }}
 {{- $defaultPort := .defaultPort }}
+{{- $noPort := printf "component '%s': set httpRoute port. None of its ports is named `http`, so there is no default backend port" $svcName }}
 rules:
 {{- if $hr.rules }}
 {{- range $hr.rules }}
@@ -44,6 +45,7 @@ rules:
     {{- if .backendRefs }}
       {{- toYaml .backendRefs | nindent 6 }}
     {{- else }}
+      {{- if not (or .port $defaultPort) }}{{ fail $noPort }}{{- end }}
       - name: {{ $svcName }}
         port: {{ int (default $defaultPort .port) }}
     {{- end }}
@@ -52,8 +54,13 @@ rules:
     timeouts:
       {{- toYaml . | nindent 6 }}
     {{- end }}
+    {{- /* Any other rule field (retry, sessionPersistence, ...) as written. */}}
+    {{- with omit . "name" "matches" "filters" "backendRefs" "timeouts" "port" }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 {{- end }}
 {{- else }}
+{{- if not $defaultPort }}{{ fail $noPort }}{{- end }}
   - backendRefs:
       - name: {{ $svcName }}
         port: {{ $defaultPort }}

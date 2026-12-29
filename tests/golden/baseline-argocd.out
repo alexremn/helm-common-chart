@@ -286,6 +286,7 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      serviceAccountName: web
       automountServiceAccountToken: false
 ---
 # Source: common-smoke/templates/all.yaml
@@ -509,7 +510,7 @@ metadata:
     argocd.argoproj.io/sync-options: ServerSideApply=true
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  refreshInterval: "10000h"
+  refreshInterval: "1h"
   secretStoreRef:
     name: my-cluster-store
     kind: ClusterSecretStore
@@ -548,12 +549,9 @@ spec:
   maxReplicaCount: 5
   advanced:
     restoreToOriginalReplicaCount: false
-  fallback:
-    failureThreshold: 3
-    replicas: 1
   triggers:
     - type: prometheus
       metadata:
-        serverAddress: "http://prometheus.monitoring:9090"
+        query: vector(1)
+        serverAddress: http://prometheus.monitoring:9090
         threshold: "1"
-        query: "vector(1)"

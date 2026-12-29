@@ -1,0 +1,14 @@
+# serviceMonitor.service picks one of the component's Services, so a pod behind
+# two of them is scraped once.
+# want: helm-common-chart/extra-service: "public"
+# want: name: api labels:
+# want: matchExpressions: - key: service.kubernetes.io/headless operator: DoesNotExist - key: helm-common-chart/extra-service operator: DoesNotExist
+# want: app.kubernetes.io/instance: smoke service.kubernetes.io/headless: "true" endpoints:
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, api], [chart.service, api], [chart.service.headless, api], [chart.servicemonitor, api], [chart.servicemonitor, db]]
+api:
+  ports: { http: 8080 }
+  service: { extraServices: { public: { type: LoadBalancer } } }
+  serviceMonitor: { portName: http, service: main }
+db:
+  serviceMonitor: { portName: metrics, service: headless }

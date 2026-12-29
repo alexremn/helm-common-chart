@@ -1,0 +1,24 @@
+# want: kind: ScaledJob metadata: name: encode
+# want: queueURL: https://sqs.example/q
+# want: restartPolicy: "Never"
+# want: serviceAccountName: encoder
+# want: successfulJobsHistoryLimit: 0
+# want: scalingStrategy: strategy: accurate
+# want: annotations: autoscaling.keda.sh/paused: "true"
+# want: envSourceContainerName: "encode"
+# want: completionMode: "Indexed"
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.scaledjob, encode], [chart.serviceaccount, encode]]
+scaledJobs:
+  encode:
+    activeDeadlineSeconds: 3600
+    completionMode: Indexed
+    completions: 1
+    successfulJobsHistoryLimit: 0
+    serviceAccount: { name: encoder }
+    scaling:
+      max: 20
+      annotations: { autoscaling.keda.sh/paused: "true" }
+      envSourceContainerName: encode
+      scalingStrategy: { strategy: accurate }
+      triggers: [{ type: aws-sqs-queue, metadata: { queueURL: "https://sqs.example/q", queueLength: 1, awsRegion: eu-west-1 } }]

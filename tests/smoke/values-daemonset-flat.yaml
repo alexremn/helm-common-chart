@@ -2,6 +2,7 @@ name: ds-flat-app
 environment: dev
 
 logshipper:
+  probes: { port: metrics }
   image: { repository: fluentd, tag: "1.17" }
   ports:
     metrics: 24231

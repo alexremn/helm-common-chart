@@ -1,0 +1,3 @@
+# want: tls: - hosts: - app.example.com secretName: worker-main-ingress
+render: [[chart.ingress, worker]]
+worker: { ingress: { main: { domains: [app.example.com], tls: {} } } }

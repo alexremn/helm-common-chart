@@ -1,0 +1,27 @@
+# A disabled component gives a job of the same name nothing; an enabled one
+# shares its identity with the job.
+# want: kind: NetworkPolicy metadata: name: web
+# want: policyTypes: - Ingress - Egress
+# want: kind: Role metadata: name: api
+# want: kind: Job metadata: name: api
+# not: kind: Role metadata: name: web
+# not: ingress:
+# want: kind: Job metadata: name: sync
+# not: sync-cron
+renderAll: true
+global: { image: ghcr.io/example/app:1.0.0 }
+web:
+  workloadKind: Deployment
+  enabled: "false"
+  networkPolicy: { ingress: [{}] }
+  rbac: { role: { rules: [{ apiGroups: ["*"], resources: ["*"], verbs: ["*"] }] } }
+api:
+  workloadKind: Deployment
+  probes: false
+  rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } }
+jobs:
+  web: { networkPolicy: { policyTypes: [Ingress, Egress] } }
+  api: {}
+  sync: {}
+cronjobs:
+  sync: { enabled: false, schedule: "0 3 * * *", serviceAccount: { name: sync-cron } }

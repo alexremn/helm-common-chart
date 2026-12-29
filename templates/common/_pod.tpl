@@ -78,11 +78,28 @@ Usage: {{ include "common.imagePullSecrets.list" (list "regcred" (dict "name" "o
 {{- end -}}
 
 {{/*
-Add topology spread constraints to pods if specified
-Usage: {{ include "common.topologySpreadConstraints" .Values.myComponent }}
+Add topology spread constraints to pods if specified. A constraint without a
+labelSelector counts no pods and spreads nothing, so with `matchLabels` (the
+component's selector labels, as YAML) it gets those.
+Usage: {{ include "common.topologySpreadConstraints" (dict "component" .Values.web "matchLabels" (include "common.labels.matchLabels" $labelCtx)) }}
+       {{ include "common.topologySpreadConstraints" .Values.web }}    {{/* legacy: as written */}}
 */}}
 {{- define "common.topologySpreadConstraints" }}
+{{- if and (kindIs "map" .) (hasKey . "component") (hasKey . "matchLabels") }}
+{{- $matchLabels := .matchLabels }}
+{{- with (default dict .component).topologySpreadConstraints }}
+{{- $constraints := list }}
+{{- range $constraint := . }}
+{{- if not (hasKey $constraint "labelSelector") }}
+{{- $constraint = merge (dict "labelSelector" (dict "matchLabels" (fromYaml $matchLabels))) $constraint }}
+{{- end }}
+{{- $constraints = append $constraints $constraint }}
+{{- end }}
+{{- include "common.passthroughField" (dict "src" (dict "topologySpreadConstraints" $constraints) "key" "topologySpreadConstraints") }}
+{{- end }}
+{{- else }}
 {{- include "common.passthroughField" (dict "src" . "key" "topologySpreadConstraints") }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -243,24 +260,53 @@ Parameters: containers (map|slice), sec (merged posture container secCtx map)
 {{- end -}}
 
 {{/*
-Resolve the posture-derived container securityContext for a component, to be
-applied to its init containers / sidecars. Empty when no root context is
-available (legacy bare-map callers get no injection — backward compatible).
+Resolve the container securityContext init containers and sidecars start from:
+posture and global defaults, plus what the component sets for its main
+container, except the privileges. A sidecar does not become privileged because
+the app is; it asks for that in its own `securityContext`. The user, group and
+filesystem settings are inherited as they are, and so is `windowsOptions`, whose
+hostProcess has to be the same in the whole pod. Empty when no root context is
+available (legacy bare-map callers get no injection).
 */}}
 {{- define "common.auxContainers.secCtx" -}}
 {{- $root := default dict .root -}}
 {{- $component := default dict .component -}}
 {{- if $root -}}
-{{- include "common._securityContext.merge" (dict "scope" "container" "root" $root "component" $component "input" dict "wrapped" true) -}}
+{{- $own := dict -}}
+{{- if kindIs "map" $component.securityContext -}}
+{{- if kindIs "map" $component.securityContext.container }}{{- $own = $component.securityContext.container }}{{- end -}}
+{{- end -}}
+{{- $inherited := omit $own "privileged" "allowPrivilegeEscalation" "capabilities" "procMount" -}}
+{{- /* The restricting values of those keys are still inherited. */ -}}
+{{- range $key := list "privileged" "allowPrivilegeEscalation" -}}
+{{- if eq (index $own $key | toString | lower) "false" }}{{- $_ := set $inherited $key false }}{{- end -}}
+{{- end -}}
+{{- if eq (toString $own.procMount) "Default" }}{{- $_ := set $inherited "procMount" "Default" }}{{- end -}}
+{{- range $key := list "seccompProfile" "appArmorProfile" -}}
+{{- if contains "type:Unconfined" (toString (index $own $key)) }}{{- $_ := unset $inherited $key }}{{- end -}}
+{{- end -}}
+{{- if regexMatch "type:(spc_t|unconfined)" (toString $own.seLinuxOptions) }}{{- $_ := set $inherited "seLinuxOptions" (pick $own.seLinuxOptions "level") }}{{- end -}}
+{{- if kindIs "map" $own.capabilities -}}
+{{- /* An added capability is kept only if the defaults grant it as well. */ -}}
+{{- $defaults := (include "common._securityContext.merge" (dict "scope" "container" "root" $root "input" dict "wrapped" true) | fromYaml).capabilities | default dict -}}
+{{- $capabilities := pick $own.capabilities "drop" -}}
+{{- if and $defaults.add (hasKey $own.capabilities "add") -}}
+{{- $add := list -}}
+{{- range $capability := $own.capabilities.add }}{{- if has $capability $defaults.add }}{{- $add = append $add $capability }}{{- end }}{{- end -}}
+{{- $_ := set $capabilities "add" $add -}}
+{{- end -}}
+{{- $_ := set $inherited "capabilities" $capabilities -}}
+{{- end -}}
+{{- include "common._securityContext.merge" (dict "scope" "container" "root" $root "component" (dict "securityContext" (dict "container" $inherited)) "input" dict "wrapped" true) -}}
 {{- end -}}
 {{- end -}}
 
 {{/*
 Configure init containers.
 
-Each init container inherits the active security posture's container
-securityContext (so they are hardened like the main container), while keeping
-the init container's own `securityContext` as the override — set
+Each init container inherits the container securityContext (so they are hardened
+like the main container) but none of the privileges granted to the main
+container, while keeping the init container's own `securityContext` as the override — set
 `securityContext: {runAsNonRoot: false, readOnlyRootFilesystem: false}` on an
 init container that legitimately needs root / a writable rootfs (volume chown,
 migrations).
@@ -315,7 +361,9 @@ Accepts either a plain component map (legacy) or
 (dict "component" <map> "root" $ "cmp" "<component-name>"). With root,
 the rails profile emits a `serviceAccountName` line so the pod stays
 bound to the chart's RBAC (resolved through `common.serviceAccountName`);
-other profiles omit the line and let Kubernetes apply its own default.
+other profiles omit the line and let Kubernetes apply its own default,
+unless the component sets `serviceAccount` or declares RBAC rules, which are
+bound to that ServiceAccount.
 
 Only pins a `serviceAccountName` the cluster will actually have:
 `chart.serviceAccount` creates the SA unless `serviceAccount.enabled: false`
@@ -339,16 +387,7 @@ to the namespace `default` SA instead of a dangling reference.
   {{- $component = . -}}
 {{- end -}}
 {{- $hasSA := and (kindIs "map" $component) (hasKey $component "serviceAccount") -}}
-{{- $saConfig := dict -}}
-{{- if and $hasSA (kindIs "map" $component.serviceAccount) -}}
-  {{- $saConfig = $component.serviceAccount -}}
-{{- end -}}
-{{- /* Mirrors chart.serviceAccount: SA is created unless enabled/create is
-       explicitly false. An explicit name is honored even when not created
-       (points at an externally-managed SA). */ -}}
-{{- $created := and (ne (dig "enabled" true $saConfig) false) (ne (dig "create" true $saConfig) false) -}}
-{{- $explicitName := ne (dig "name" "" $saConfig) "" -}}
-{{- if and (or $hasSA $emitDefault) (or $created $explicitName) }}
+{{- if and (or $hasSA $emitDefault (include "common.rbac.declared" $component)) (include "common.serviceAccount.exists" $component) }}
 serviceAccountName: {{ include "common.serviceAccountName" (dict "component" $component "fallback" (default "default" $cmp)) }}
 {{- end }}
 {{- end }}
@@ -570,7 +609,8 @@ securityContext:
 
 {{/*
 Process and render volumes for pods
-Supports multiple volume types: pvc, secret, config, emptyDir, hostPath, csi
+Supports multiple volume types: pvc, secret, config, emptyDir, hostPath, csi.
+An entry without `type` that has a Kubernetes volume source is emitted as is.
 Usage: {{ include "common.volumes" .Values.myComponent }}
 */}}
 {{- define "common.volumes" }}
@@ -592,12 +632,23 @@ volumes:
 {{- if hasKey . "volumes" }}
 {{- range $volume := .volumes }}
   - name: {{ $volume.name }}
-{{- if eq (default "pvc" $volume.type) "pvc" }}
+{{- $native := false }}
+{{- if not $volume.type }}
+{{- range $source := list "configMap" "secret" "emptyDir" "projected" "persistentVolumeClaim" "ephemeral" "downwardAPI" "hostPath" "csi" "nfs" "image" }}
+{{- if hasKey $volume $source }}{{ $native = true }}{{- end }}
+{{- end }}
+{{- end }}
+{{- if $native }}
+    {{- toYaml (omit $volume "name") | nindent 4 }}
+{{- else if eq (default "pvc" $volume.type) "pvc" }}
     persistentVolumeClaim:
       claimName: {{ default $volume.name $volume.claimName }}
 {{- else if eq $volume.type "secret" }}
     secret:
       secretName: {{ $volume.secretName }}
+      {{- if not (kindIs "invalid" $volume.defaultMode) }}
+      defaultMode: {{ $volume.defaultMode }}
+      {{- end }}
       {{- if hasKey $volume "items" }}
       items:
       {{- range $item := $volume.items }}
@@ -614,6 +665,9 @@ volumes:
 {{- else if eq $volume.type "config" }}
     configMap:
       name: {{ $volume.configMapName }}
+      {{- if not (kindIs "invalid" $volume.defaultMode) }}
+      defaultMode: {{ $volume.defaultMode }}
+      {{- end }}
       {{- if hasKey $volume "items" }}
       items:
       {{- range $item := $volume.items }}
@@ -654,7 +708,7 @@ volumes:
       volumeAttributes: {{ toYaml . | nindent 8 }}
       {{- end }}
 {{- else }}
-{{- fail (printf "volume %q has unknown type %q. Valid types: pvc (default), secret, config, emptyDir, hostPath, csi. A pod whose only volumes are of another kind can set extraPodConfig.volumes instead" $volume.name $volume.type) }}
+{{- fail (printf "volume %q has unknown type %q. Valid types: pvc (default), secret, config, emptyDir, hostPath, csi. For any other kind leave out `type` and write the volume as Kubernetes does, for example `projected: {...}`" $volume.name $volume.type) }}
 {{- end }}
 {{- end }}
 {{- end }}

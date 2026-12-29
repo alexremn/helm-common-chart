@@ -89,6 +89,7 @@ metadata:
     app.kubernetes.io/instance: smoke
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
+    helm-common-chart/extra-service: "grpc"
 spec:
   type: ClusterIP
   ports:

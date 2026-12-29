@@ -16,11 +16,21 @@ app:
 
 The `app` (or arbitrary component name) sub-key contains workload + container + pod + scaling + networking config. Multiple components may coexist (e.g. `app`, `worker`, `cron`).
 
+## Rendering the whole chart
+
+`{{ include "chart.all" . }}` renders everything the values declare (2.11.0), so a chart needs one template:
+
+- a top-level component with a `workloadKind` (`Deployment`, `StatefulSet`, `DaemonSet`) becomes that workload, plus the objects its values ask for: Service (with `ports`), PVC, ConfigMap, HPA, VPA, ScaledObject, PDB, Ingress, HTTPRoute, monitors, ServiceAccount, RBAC, NetworkPolicy. A StatefulSet also gets its headless Service, unless `serviceName` names another;
+- every entry of `jobs`, `cronjobs` and `scaledJobs`;
+- the shared maps (`configs`, `secrets`, `nativeSecrets`, `prometheusRules`, `priorityClasses`, `triggerAuthentications`, `networkPolicies`, `rbac`), once, labelled as component `shared`.
+
+`enabled: false` on a component leaves all of it out. A top-level map without a `workloadKind` is not rendered. When a job has the name of another component, `serviceAccount`, `rbac` and `networkPolicy` are read from the first of the two. The policy covers the pods of both. The job runs as the ServiceAccount only if it declares the same block; a different one fails the render. Do not call other `chart.*` entrypoints next to it: their objects would be rendered twice. See [`examples/values.all.yaml`](../examples/values.all.yaml).
+
 ## Workload
 
 Keys: `replicas`, `image`, `command`, `args`, `env`, `envFrom`, `revisionHistoryLimit`, `minReadySeconds`; for a Deployment also `strategyType`, `strategyMaxUnavailable`, `strategyMaxSurge`, `progressDeadlineSeconds`; for a StatefulSet or DaemonSet `updateStrategy`.
 
-The kind of workload follows from the template your chart includes (`chart.deployment`, `chart.statefulset`, `chart.daemonset`, `chart.job`, `chart.cronjob`), not from a value. `env` is a map (`NAME: value` or `NAME: {valueFrom: ...}`) or a Kubernetes-style list. A StatefulSet `updateStrategy` is a type name or the full map (e.g. with `rollingUpdate.partition`); a DaemonSet takes the map only. `image.repository` + `image.tag` are the most common required keys.
+The kind of workload follows from the template your chart includes (`chart.deployment`, `chart.statefulset`, `chart.daemonset`, `chart.job`, `chart.cronjob`, `chart.scaledjob`), or, with [`chart.all`](#rendering-the-whole-chart), from `workloadKind`. `env` is a map (`NAME: value` or `NAME: {valueFrom: ...}`) or a Kubernetes-style list. A StatefulSet `updateStrategy` is a type name or the full map (e.g. with `rollingUpdate.partition`); a DaemonSet takes the map only. `image.repository` + `image.tag` are the most common required keys.
 
 - **DaemonSet:** `revisionHistoryLimit`, `updateStrategy`, `minReadySeconds` are read from the flat `<cmp>.*` keys (symmetric with Deployment/StatefulSet); the legacy `<cmp>.daemonSet.*` sub-map is honored as a fallback when the flat key is unset.
 
@@ -39,6 +49,12 @@ See: [`examples/values.generic.yaml`](../examples/values.generic.yaml), [`exampl
 ## Container
 
 Keys under each component: `resources` (requests/limits), `probes`, `lifecycle`, `securityContext`, `ports`.
+
+**Image layering (2.11.0).** A component image map without a `repository`, such as `image: {tag: "2.0"}`, is layered over a map-form `global.image`. `global.imageRegistry` goes in front of a component's map-form image that sets no `registry` and whose repository does not start with a registry host. Images of sidecars and init containers are strings and are left alone.
+
+**`extraContainerConfig` / `extraPodConfig`** take fields this chart has no key for. A key the chart already renders fails the render (2.11.0): the later copy used to replace the chart's, for example a whole `securityContext`.
+
+**Component keys use `_`.** The component `web-api` is read from the key `web_api`. Values that only have `web-api` fail the render (2.11.0); they were ignored.
 
 Per-container settings. `ports` accepts a map of name → port (e.g. `http: 8080`) and is reused for Service + ServiceMonitor wiring.
 
@@ -66,9 +82,11 @@ Per-component / per-phase keys:
 | Path | Type | Default | Notes |
 |------|------|---------|-------|
 | `<cmp>.probes.enabled` | bool | `true` | `false` (or shorthand `<cmp>.probes: false`) disables all three phases. |
+| `<cmp>.probes.<phase>` | map\|bool | unset | `false` (or `<phase>.enabled: false`) disables that phase only (2.11.0). |
 | `<cmp>.probes.<phase>.type` | string | profile default | One of `http`, `tcp`, `exec`, `grpc`. |
 | `<cmp>.probes.<phase>.path` | string | profile default | HTTP probe path (`type: http`). |
-| `<cmp>.probes.<phase>.port` | string\|int | profile default (`http`) | Port name or number. Used by `http`, `tcp`, `grpc`. |
+| `<cmp>.probes.<phase>.port` | string\|int | profile default (`http`) | Port name or number. Used by `http`, `tcp`, `grpc`. A name that is not in `ports` fails the render (2.11.0): the pod would never become Ready. |
+| `<cmp>.probes.<phase>.scheme` / `.host` | string | unset | For `type: http` (2.11.0). |
 | `<cmp>.probes.<phase>.command` | list | profile default (`[]`) | Exec probe argv (`type: exec`). |
 | `<cmp>.probes.<phase>.httpHeaders` | list | unset | Extra HTTP headers for `type: http`. |
 | `<cmp>.probes.<phase>.service` | string | unset | gRPC service name for `type: grpc`. |
@@ -76,10 +94,10 @@ Per-component / per-phase keys:
 | `<cmp>.probes.<phase>.periodSeconds` | int | profile default (`10`) | |
 | `<cmp>.probes.<phase>.timeoutSeconds` | int | profile default (varies) | |
 | `<cmp>.probes.<phase>.failureThreshold` | int | profile default (varies) | |
-| `<cmp>.probes.<phase>.successThreshold` | int | unset | Only emitted when set. |
-| `<cmp>.probes.<phase>.terminationGracePeriodSeconds` | int | unset | Only emitted when set. |
+| `<cmp>.probes.<phase>.successThreshold` | int | unset | Only emitted when set. The shared form applies to readiness only, where Kubernetes accepts a value above 1. |
+| `<cmp>.probes.<phase>.terminationGracePeriodSeconds` | int | unset | Only emitted when set. The shared form does not apply to readiness, where Kubernetes rejects it. |
 
-`<phase>` is one of `liveness`, `readiness`, `startup`. `startup` is only rendered when `<cmp>.probes.startup` is explicitly set; `liveness` and `readiness` are always rendered (unless probes are disabled).
+`<phase>` is one of `liveness`, `readiness`, `startup`. `startup` is only rendered when `<cmp>.probes.startup` is explicitly set; `liveness` and `readiness` are always rendered (unless disabled).
 
 `<cmp>.probes.<field>` (without a phase) sets a shared override that applies to all three phases. `.Values.global.probe.<field>` sets a chart-wide override below the per-component value. Resolution uses `dig` so falsy-but-valid values (`0`, `[]`) are honored.
 
@@ -89,7 +107,7 @@ Profile defaults (probe `type`, `path`, `port`, thresholds) live in `templates/c
 
 Keys: `securityContext.pod`, `nodeSelector`, `affinity`, `tolerations`, `topologySpreadConstraints`, `priorityClassName`, `serviceAccount.name`, `hostNetwork`, `hostPID`, `hostIPC`, `dnsPolicy`, `dnsConfig`, `runtimeClassName`, `schedulerName`, `terminationGracePeriod` (seconds, default `30`).
 
-Pod-level scheduling and isolation. The pod `securityContext` is layered over the chart-wide `global.security` posture (see [Security posture](#security-posture)), not applied by the runtime profile. Affinity helpers in `templates/common/_affinities.tpl` provide presets for common topologies. `hostNetwork`, `hostPID`, and `hostIPC` share the host's namespaces and are a privilege-escalation surface — they are off unless explicitly set, and only emitted when the key is present.
+Pod-level scheduling and isolation. The pod `securityContext` is layered over the chart-wide `global.security` posture (see [Security posture](#security-posture)), not applied by the runtime profile. A `topologySpreadConstraints` entry without a `labelSelector` gets the component's selector labels (2.11.0); without one it matched no pods and spread nothing. Affinity helpers in `templates/common/_affinities.tpl` provide presets for common topologies. Sidecars and init containers inherit `securityContext.container` without its privileges: `privileged`, `allowPrivilegeEscalation: true`, added capabilities, an unmasked `procMount`, an `Unconfined` seccomp or AppArmor profile, and an unconfined SELinux type. One that needs them sets its own `securityContext` (2.11.0). User, group and filesystem settings are inherited as they are, `runAsUser: 0` included. `hostNetwork`, `hostPID`, and `hostIPC` share the host's namespaces and are a privilege-escalation surface — they are off unless explicitly set, and only emitted when the key is present.
 
 ## Volumes & Storage
 
@@ -97,16 +115,18 @@ Keys: `volumes`, `volumeMounts`, `persistence`.
 
 `persistence` describes a PVC the chart creates (`chart.pvc`) and mounts: a map for one volume, a list for several. In the map form `name` may be left out if `claimName` is set. With a `size` and neither, a Deployment or DaemonSet fails to render (2.10.0): the pod would claim `data` while `chart.pvc` creates a PVC named after the component. `claimName` mounts a PVC of another name. `storageClass: "-"` renders `storageClassName: ""` (no dynamic provisioning); an empty or unset `storageClass` leaves the choice to the cluster default.
 
-`volumes` entries are **not** the Kubernetes shape: each has a `name`, a `type`, and that type's keys. An unknown `type` fails the render (2.10.0).
+A `volumes` entry has a `name`, a `type`, and that type's keys. An unknown `type` fails the render (2.10.0). An entry without a `type` that has a Kubernetes volume source is emitted as written (2.11.0), which covers the kinds not listed here: `{name: token, projected: {sources: [...]}}`.
 
 | `type` | Keys |
 |---|---|
 | `pvc` (default) | `claimName` (default: `name`) |
-| `secret` | `secretName`, `items`, `optional` |
-| `config` | `configMapName`, `items`, `optional` |
+| `secret` | `secretName`, `items`, `optional`, `defaultMode` |
+| `config` | `configMapName`, `items`, `optional`, `defaultMode` |
 | `emptyDir` | `medium`, `sizeLimit` |
 | `hostPath` | `hostPath`, `hostPathType` |
 | `csi` | `csiDriver`, `readOnly`, `fsType`, `volumeAttributes` |
+
+`volumeMounts` entries also take `subPathExpr`, `mountPropagation` and `recursiveReadOnly` (2.11.0).
 
 See: PVC behavior is exercised in profile and statefulset variants.
 
@@ -114,7 +134,7 @@ See: PVC behavior is exercised in profile and statefulset variants.
 
 Keys: `service`, `ingress`, `httpRoute`, `agentgatewayPolicies`, `networkPolicy`.
 
-The Service exposes the component's `ports`; `service` holds its other settings (`type`, `annotations`, `nodePorts`, `extraServices`, ...). `ingress` is a list of entries, or a map of name to entry, each with `className`, `annotations`, `domains` (hosts, or `{host, paths}`) and `tls` (`true`, or `{secretName, hosts}`). `networkPolicy.ingress[]` / `egress[]` are Kubernetes rules, except that a port may be given by its name in `ports`.
+The Service exposes the component's `ports`; `service` holds its other settings (`type`, `annotations`, `nodePorts`, `trafficDistribution` (k8s ≥1.31), `loadBalancerClass`, `extraServices`, ...). `service`, `httpRoute`, each `httpRoutes` entry, `hpa`, `vpa`, `scaling` and `pdb` take `enabled: false` to leave the object out (2.11.0). An extra Service inherits none of these settings, so an extra LoadBalancer needs its own `loadBalancerSourceRanges`. It carries the label `helm-common-chart/extra-service: <name>`. `ingress` is a list of entries, or a map of name to entry, each with `className`, `annotations`, `domains` (hosts, or `{host, paths}`) and `tls` (`true`, or `{secretName, hosts}`). `networkPolicy.ingress[]` / `egress[]` are Kubernetes rules, except that a port may be given by its name in `ports`.
 
 **`httpRoute` — Gateway API (`chart.httproute`).** The forward-looking complement to `ingress` for clusters running Gateway API (GA since k8s 1.31). Renders a `gateway.networking.k8s.io/v1` HTTPRoute. Shape:
 
@@ -126,7 +146,7 @@ The Service exposes the component's `ports`; `service` holds its other settings 
         namespace: gateway-system
         sectionName: https
     hostnames: [app.example.com]
-    port: 8080                  # optional default backend port (else <cmp>.ports.http, else 80)
+    port: 8080                  # default backend port (else ports.http, or 80 if exposed)
     rules:
       - matches:
           - path: { type: PathPrefix, value: /api }
@@ -135,7 +155,7 @@ The Service exposes the component's `ports`; `service` holds its other settings 
           - { name: web, port: 8080, weight: 100 }
 ```
 
-Gated on the `httpRoute` key, so existing consumers are unaffected. With no `rules`, a single catch-all rule routes to the component Service. A rule's `name` is passed through, so a policy can target that one rule by `sectionName`.
+Gated on the `httpRoute` key, so existing consumers are unaffected. With no `rules`, a single catch-all rule routes to the component Service. A rule's `name` is passed through, so a policy can target that one rule by `sectionName`; so is any other rule field (`retry`, `sessionPersistence`, ...) (2.11.0). A component whose `ports` has neither `http` nor a port exposed as 80 needs `httpRoute.port`, or a `port` on each rule without `backendRefs` (2.11.0); the route used to point at port 80, which the Service did not have.
 
 **`agentgatewayPolicies` — agentgateway (`chart.agentgatewaypolicy`).** For clusters whose Gateway API implementation is [agentgateway](https://agentgateway.dev): what a route takes from a policy rather than from the HTTPRoute itself (CORS, basic auth, a direct response, ...). Renders one `agentgateway.dev/v1alpha1` AgentgatewayPolicy per entry, named `<cmp>-<key>`. An entry is the policy spec as is, plus optional `annotations`:
 
@@ -172,15 +192,16 @@ See: [`examples/values.agentgatewaypolicy.yaml`](../examples/values.agentgateway
 | Path | Type | Default | Notes |
 |------|------|---------|-------|
 | `<cmp>.networkPolicy.enabled` | bool | `true` | A non-empty `networkPolicy` map renders the policy; `false` turns it off. |
-| `<cmp>.networkPolicy.policyTypes` | list | `[Ingress]` | Standard k8s `policyTypes`. To restrict egress, set `[Ingress, Egress]` and supply `egress` rules. |
+| `<cmp>.networkPolicy.policyTypes` | list | `[Ingress]`, plus `Egress` when `egress` has rules | Standard k8s `policyTypes`. |
 | `<cmp>.networkPolicy.ingress` | list | `[]` | Standard k8s ingress rules. |
-| `<cmp>.networkPolicy.egress` | list | unset | Standard k8s egress rules. Empty list under Egress policyType means deny-all egress. |
+| `<cmp>.networkPolicy.egress` | list | unset | Standard k8s egress rules. They restrict egress to what they list, so most need a DNS rule too. An empty list denies all egress when `policyTypes` includes `Egress`. |
 | `<cmp>.networkPolicy.annotations` | map | `{}` | Extra metadata annotations. |
 
-**Security note:** The default `policyTypes: [Ingress]` is permissive on egress
-(matches Kubernetes default). For egress restriction, set `policyTypes:
-[Ingress, Egress]` and add explicit egress rules. v3.0 will flip the default
-to `[Ingress, Egress]` with a deny-all default.
+**Security note:** Without `egress` rules, egress is unrestricted (matches the
+Kubernetes default). `egress` rules take effect on their own since 2.11.0;
+before, they were ignored unless `policyTypes` listed `Egress`. To deny all
+egress, set `policyTypes: [Ingress, Egress]` without rules. v3.0 will flip the
+default to `[Ingress, Egress]` with a deny-all default.
 
 ## Autoscaling & Disruption
 
@@ -188,22 +209,42 @@ Keys: `hpa`, `vpa`, `scaling`, `pdb`.
 
 - `hpa` — standard HorizontalPodAutoscaler with metrics shorthand
 - `vpa` — VerticalPodAutoscaler (requires VPA operator in cluster)
-- `scaling` — KEDA `ScaledObject` for event-driven autoscaling; pair with top-level `triggerAuthentications` for secret-backed triggers. `pausedReplicaCount` pauses it at that count, including `0`
+- `scaling` — KEDA `ScaledObject` for event-driven autoscaling; pair with top-level `triggerAuthentications` for secret-backed triggers. `pausedReplicaCount` pauses it at that count, including `0`. See [KEDA triggers](#keda-triggers-and-fallback)
 - `pdb` — PodDisruptionBudget
 
 **`hpa.kind` / `hpa.apiVersion` — scaleTargetRef contract.**
-`chart.hpa` defaults `scaleTargetRef.kind` to `Deployment` and `scaleTargetRef.apiVersion` to `apps/v1`. For StatefulSet (or any non-Deployment) workloads you **must** set `<component>.hpa.kind` explicitly — the library cannot infer the workload kind. Allowed values: `Deployment`, `StatefulSet`, `ReplicaSet`. Any other value fails fast at render time with a clear message. Override `hpa.apiVersion` only when targeting a CRD or a non-`apps/v1` resource. Example:
+`chart.hpa` takes `scaleTargetRef.kind` from `<component>.hpa.kind`, else `<component>.workloadKind` (2.11.0), else `Deployment`; `scaleTargetRef.apiVersion` defaults to `apps/v1`. A StatefulSet **must** set one of the two. `vpa.targetRef.kind` and `scaling.kind` default the same way. Allowed values: `Deployment`, `StatefulSet`, `ReplicaSet`. Any other value fails fast at render time with a clear message. Override `hpa.apiVersion` only when targeting a CRD or a non-`apps/v1` resource. Example:
 
 ```yaml
 stateful:
   hpa:
-    kind: StatefulSet        # required — library cannot auto-detect
+    kind: StatefulSet        # or `workloadKind: StatefulSet` on the component
     minReplicas: 2
     maxReplicas: 10
     metrics: [...]
 ```
 
 `hpa` and `scaling` (KEDA ScaledObject) are mutually exclusive on the same component — `chart.hpa` fails fast if both are set.
+
+### KEDA triggers and fallback
+
+A trigger is a `type` plus the options of that KEDA scaler, written flat or under `metadata`; every option is passed on as a string, so any scaler works (2.11.0). `authenticationRef`, `name`, `metricType` and `useCachedMetrics` stay fields of the trigger.
+
+> **Metadata is not secret.** Everyone who may read the ScaledObject sees it, and so does your Git history. Put passwords, tokens and connection strings in a Secret and reference it through `triggerAuthentications` + `authenticationRef`, or through the `*FromEnv` options.
+
+The chart adds a few defaults and aliases:
+
+| `type` | Added by the chart |
+|---|---|
+| `cron` | `timezone` defaults to `Etc/UTC`; `stop` is an alias of `end`; `start` and `end` are required |
+| `prometheus` | `serverAddress` defaults to `global.prometheusEndpoint`; `query` goes through `tpl` |
+| `redis` | `addressFromEnv`, `usernameFromEnv` and `passwordFromEnv` default to `REDIS_HOST`, `REDIS_USERNAME` and `REDIS_PASSWORD`; `enableTLS` defaults to `"true"`; `hostEnv`, `usernameEnv`, `passwordEnv` are aliases |
+
+`scaling.fallback` is the replica count KEDA holds while a trigger fails: a number, or KEDA's map (`replicas`, `failureThreshold`, `behavior`). Since 2.11.0 no fallback is rendered unless you set `fallback` or `failureThreshold`. It used to default to 1 replica, which scaled a busy workload down to 1 when its metrics source went away. KEDA rejects a fallback when every trigger is `cpu` or `memory`, so there it is left out.
+
+### ScaledJob
+
+`scaledJobs.<name>` renders a KEDA `ScaledJob` (`chart.scaledjob`, 2.11.0): one Job per unit of work, for work a scale-down must not interrupt. It takes the pod and Job keys of `jobs` plus `scaling` (`triggers`, `min`, `max` (default `1`), `pollingInterval`, `scalingStrategy`, `rollout`, `envSourceContainerName`, `annotations`), `successfulJobsHistoryLimit` and `failedJobsHistoryLimit`. The Job keys `suspend`, `selector` and `manualSelector` have no meaning here and are not read. To pause it, set `scaling.annotations: {autoscaling.keda.sh/paused: "true"}`. See [`examples/values.scaledjob.yaml`](../examples/values.scaledjob.yaml).
 
 **`pdb.unhealthyPodEvictionPolicy` requires k8s ≥1.27.** The field is alpha (off) in 1.26 and absent in 1.24/1.25; on the chart's declared `>=1.24-0` floor the apiserver silently prunes it below 1.27, so the requested eviction policy is not enforced. Set it only on clusters at or above 1.27.
 
@@ -213,7 +254,7 @@ See: [`examples/values.hpa.yaml`](../examples/values.hpa.yaml), [`examples/value
 
 Keys: `serviceMonitor`, `podMonitor` per component; `prometheusRules` at the top level.
 
-Prometheus Operator CRDs. ServiceMonitor scrapes endpoints exposed by your Service; PodMonitor scrapes pods directly; PrometheusRule defines alerting/recording rules. A `release` label set on the resource itself wins over `global.monitoring.releaseLabel`.
+Prometheus Operator CRDs. ServiceMonitor scrapes endpoints exposed by your Service; PodMonitor scrapes pods directly; PrometheusRule defines alerting/recording rules. A `release` label set on the resource itself wins over `global.monitoring.releaseLabel`. All Services of a component share its labels, so a pod behind a headless or extra Service is scraped once per Service; `serviceMonitor.service: main` or `headless` picks one (2.11.0).
 
 See: [`examples/values.servicemonitor.yaml`](../examples/values.servicemonitor.yaml), [`examples/values.prometheusrule.yaml`](../examples/values.prometheusrule.yaml).
 
@@ -229,7 +270,7 @@ Top-level keys: `configs`, `nativeSecrets`, `secrets`. Per component: `configmap
 
 A `null` value under `configs.<name>.data` (2.8.0), `<cmp>.env` or `nativeSecrets.<name>.stringData` (both 2.9.1) fails the render; Helm keeps nulls that arrive from a values file or `--set`, and the alternative was shipping the literal `"<nil>"`. Use `""` for an empty value.
 
-**ConfigMaps from files.** `configs.<name>.fromFiles` and `binaryFromFiles` take globs relative to your chart and add each match under its base name. They read `.Files`, which the usual include dict does not carry, so pass it to `chart.configmap` and to every workload that checksums its config:
+**ConfigMaps from files.** `configs.<name>.fromFiles` and `binaryFromFiles` take globs relative to your chart and add each match under its base name. A glob that matches nothing fails the render (2.11.0). They read `.Files`, which the usual include dict does not carry, so pass it to `chart.configmap` and to every workload that checksums its config:
 
 ```yaml
 {{ include "chart.configmap" (dict "Values" .Values "Release" .Release "Chart" .Chart "Files" .Files "cmp" "web") }}
@@ -392,6 +433,7 @@ map, where `<key>` is the component name with dashes swapped for underscores:
 | `.Values.<key>.selectorLabels` | Deployment / StatefulSet / DaemonSet / Service / PDB / PodMonitor / … |
 | `.Values.cronjobs.<key>.selectorLabels` | CronJob |
 | `.Values.jobs.<key>.selectorLabels` | Job |
+| `.Values.scaledJobs.<key>.selectorLabels` | ScaledJob |
 
 Each step is guarded on the node actually being a map, so a component name that
 collides with an unrelated scalar or list value resolves to "no labels" instead
@@ -467,9 +509,11 @@ Set `global.monitoring.releaseLabel` so kube-prometheus-stack's default
 
 ## RBAC
 
-Keys: `serviceAccount`, `role`, `roleBinding`, `clusterRole`, `clusterRoleBinding`.
+Keys: `serviceAccount`, `rbac.role`, `rbacCluster.clusterRole`; `rbac` at the top level.
 
-Each component may declare its own ServiceAccount and bind to Roles/ClusterRoles. Defaults to the workload's default ServiceAccount if unset.
+Each component may declare its own ServiceAccount and bind to Roles/ClusterRoles. The binding goes to that ServiceAccount, and since 2.11.0 the pod runs as it: include `chart.serviceaccount` for every component with RBAC, or set `serviceAccount.name` to an existing one. Without either (`create: false` and no name) the render fails. Calling the Kubernetes API also needs `serviceAccount.automount: true`.
+
+ClusterRoles are named `<app>-<cmp>`, so two releases of a chart in different namespaces share, and overwrite, one binding. `global.compat.namespacedClusterRoles: true` appends the namespace.
 
 ### ServiceAccount fields
 
@@ -482,7 +526,7 @@ Each component may declare its own ServiceAccount and bind to Roles/ClusterRoles
 | `<cmp>.serviceAccount.annotations` | map | `{}` | Annotations on the SA object. |
 | `<cmp>.serviceAccount.imagePullSecrets` | list | unset | Secret names, or `{name: ...}` maps. |
 
-`chart.serviceaccount`, `chart.rbac` and `chart.networkpolicy` also read a component declared under `cronjobs` or `jobs` (2.10.2). If the same name exists at the top level, that one wins.
+`chart.serviceaccount`, `chart.rbac` and `chart.networkpolicy` also read a component declared under `cronjobs`, `jobs` (2.10.2) or `scaledJobs` (2.11.0). If the same name exists at the top level, that one wins.
 
 **`serviceAccountName` guard.** The pod only pins a `serviceAccountName` the
 cluster will actually have: when the SA is not created (`create: false` /
@@ -641,6 +685,7 @@ spec:
 | `replicasOnCreationAnnotation` fallback | `werf.io/replicas-on-creation` | empty (`""`) — `spec.replicas` stays omitted; seed it via `Application.spec.ignoreDifferences` instead | empty (`""`) |
 | ExternalSecret `force-sync` | `force-sync: <now>` (per-render, default on) | omitted entirely by default — a per-render timestamp is permanent drift; `global.externalSecrets.forceSync: true` opts back in to a stable per-revision value instead | `force-sync: <now>` |
 | `global.checksumAnnotations` default | `false` | `true` — there is no `helm upgrade` event, so this hash is the only config-driven rollout trigger | `false` |
+| ExternalSecret `refreshInterval` default (2.11.0) | `10000h` | `1h` — without `force-sync` it is the only thing that picks up a rotated secret | `10000h` |
 | `helm.sh/hook` on ConfigMap/ExternalSecret | Helm hook phases (`global.hooks.*`) | never emitted — the `global.hooks.*` intent is translated to a `argocd.argoproj.io/sync-wave` instead | Helm hook phases |
 | `lookup`/random helpers (`secrets.define`, `secrets.retrieve`, `secrets.retrieve.external`, `config.define`, `common.generateName`) | work | `fail` at render, unless `global.argocd.allowClusterlessLookups: true` | work |
 | `app.kubernetes.io/managed-by` | `Helm` | `argocd` | `Helm` |
@@ -696,8 +741,9 @@ dialect switch is not a filter.
 
 | Path | Type | Default | Notes |
 |---|---|---|---|
-| `jobs.<name>.hook` | string (`PreSync`\|`Sync`\|`PostSync`\|`Skip`) | unset | Under `deployTool: argocd`, emits `argocd.argoproj.io/hook: <phase>` plus `hook-delete-policy: BeforeHookCreation`, so the Job re-runs each sync instead of failing on Job spec immutability. Ignored under other dialects. |
-| `jobs.<name>.hookDeletePolicy` | string | `BeforeHookCreation` | Override for `argocd.argoproj.io/hook-delete-policy`. |
+| `jobs.<name>.hook` | string (`PreSync`\|`Sync`\|`PostSync`\|`Skip`) | unset | Re-creates the Job on each deploy instead of failing on Job spec immutability. Under `argocd` emits `argocd.argoproj.io/hook: <phase>`; under `generic` (2.11.0) emits `helm.sh/hook`: `PreSync` is `pre-install,pre-upgrade`, `PostSync` is `post-install,post-upgrade`, `Sync` and `Skip` emit nothing. Ignored under `werf`. On a first install a `PreSync` Job runs before the ServiceAccount, ConfigMaps and Secrets of the release exist, so it must not need them. `helm.sh/*` annotations written by hand win. |
+| `jobs.<name>.hookDeletePolicy` | string | `BeforeHookCreation` | Override for the hook delete policy, in ArgoCD spelling under both dialects. |
+| `jobs.<name>.hookWeight` | string\|int | unset | Order among hooks: `helm.sh/hook-weight` under `generic`, `argocd.argoproj.io/sync-wave` under `argocd` (2.11.0). |
 | `cronjobs.<name>.jobAnnotations` | map | unset | Annotations applied to `spec.jobTemplate.metadata` — the spawned Job, not the CronJob itself. |
 
 ### What the chart cannot do
@@ -745,6 +791,7 @@ Chart-wide values consumed across multiple templates. Each path is read via `dig
 | `global.name` | string | unset | Falls back to `app.name` / top-level `name` / `werf.name` / chart name. Used as the application identifier. |
 | `global.environment` | string | unset | Falls back to top-level `environment` / `env` / `werf.env` / `default`. Used as the deploy environment identifier. |
 | `global.image` | map\|string | unset | Default image used when a component does not set its own: a map (`repository`, `tag`, `pullPolicy`) or a pre-formatted `repo:tag` string. |
+| `global.imageRegistry` | string | unset | Registry for map-form images that name none. See [Container](#container). |
 | `global.imagePullPolicy` | string | unset | Cluster-wide default pull policy fallback (after component-level, before `Always`/`IfNotPresent` heuristic). |
 | `global.imagePullSecrets` | list | unset | Secret names, or `{name: ...}` maps. Fallback `imagePullSecrets` for every pod. A component that sets its own `imagePullSecrets` replaces this list; the two are not merged. |
 | `global.hooks.enabled` | bool | unset | Enables Helm hook annotations on chart-managed `ConfigMap` and `ExternalSecret` resources. |
@@ -763,6 +810,7 @@ Chart-wide values consumed across multiple templates. Each path is read via `dig
 | `global.secretStore` | string | unset | Chart-wide default `secretStoreRef.name` for ExternalSecrets. Per-secret `secrets.<name>.secretStore` overrides it. Required (here or per-secret) whenever `secrets` are defined, else the render fails. |
 | `global.externalSecrets.apiVersion` | string | `external-secrets.io/v1` | ExternalSecret apiVersion. Set `external-secrets.io/v1beta1` for clusters running ESO < 0.14.0 (which do not serve `v1`). Validated against those two values. |
 | `global.externalSecrets.forceSync` | bool | dialect-dependent: `true` under `generic`/`werf`, `false` under `argocd` | Stamps `force-sync: <now>` on every rendered `ExternalSecret` so ESO re-reconciles on each `helm upgrade` — but this rewrites the annotation every render (GitOps diff noise), which under `deployTool: argocd` is permanent drift, so the default flips to omitted there. Set `false` under `generic`/`werf` for a stable per-revision value (`force-sync: <Release.Revision>`) instead of the timestamp; set `true` under `argocd` to opt back into a stamped annotation — still the stable per-revision value there, never a timestamp. See [Deploy-tool dialect](#deploy-tool-dialect). |
+| `global.externalSecrets.refreshInterval` | string | `1h` under `argocd`, else `10000h` | Default `refreshInterval`; `secrets.<name>.refreshInterval` wins (2.11.0). |
 | `global.deployment.replicasOnCreationAnnotation` | string | unset (`""`) | Annotation key for the "replicas at first install" hint. Falls back to `werf.io/replicas-on-creation` under `deployTool: werf`; stays empty under `argocd` (seed `scaling.min` via `Application.spec.ignoreDifferences` instead) and `generic`. Set to a non-empty string to opt in outside of werf. |
 | `global.deployment.minReadySeconds` | int | unset (`10`) | Fallback `minReadySeconds` for every Deployment. Precedence: `<cmp>.minReadySeconds` > `global.deployment.minReadySeconds` > `10`. An explicit `0` at either level is honoured. Deployment only; StatefulSet and DaemonSet ignore it. |
 | `global.deployment.progressDeadlineSeconds` | int | unset (omitted) | Fallback `progressDeadlineSeconds` for every Deployment. Precedence: `<cmp>.progressDeadlineSeconds` > `global.deployment.progressDeadlineSeconds` > omitted (Kubernetes default `600`). A `0` at either level is treated as unset. |
@@ -773,6 +821,8 @@ Chart-wide values consumed across multiple templates. Each path is read via `dig
 | `global.compat.legacySelectorLabels` | bool | `false` | **Deprecated**, removed in 3.0. Include `version`/`extraLabels` in `common.labels.matchLabels` / `common.affinities.pods.*` — a NO-OP for every chart-generated selector, since no chart.* template supplies those keys. Only affects a consumer template calling those helpers directly with `version`/`extraLabels` in context. Use `global.selectorLabels` instead. |
 | `global.compat.instanceInSelector` | bool | `true` | Include `app.kubernetes.io/instance` in every generated selector — and, when `global.compat.stableVolumeClaimTemplateLabels` is `true`, in `volumeClaimTemplates[].metadata.labels` too, since that mode reuses the same selector label set there. **New installs only** — selectors are immutable, so flipping this on a live workload requires delete/recreate (`--cascade=orphan` for StatefulSets). Set `false` under ArgoCD when the Application name may diverge from the Helm release name, and pair with `global.selectorLabels`. See [Deploy-tool dialect](#deploy-tool-dialect). |
 | `global.compat.stableVolumeClaimTemplateLabels` | bool | `false` | Use only the stable label subset (`app.kubernetes.io/name`/`component`/`instance` plus `global.selectorLabels`) in a StatefulSet's `volumeClaimTemplates[].metadata.labels`, instead of the full `common.labels` set. The full set includes `helm.sh/chart` and `app.kubernetes.io/version`, which change on every chart/appVersion bump — and Kubernetes forbids updating `volumeClaimTemplates` on an existing StatefulSet, so that bump's `helm upgrade` fails with `spec: Forbidden`. **NEW INSTALLS ONLY**: turning this on for an existing StatefulSet hits that identical `spec: Forbidden` error, because it mutates the same immutable field. The only migration is `kubectl delete sts <name> --cascade=orphan` followed by `helm upgrade` — verified non-disruptive (pod UID unchanged, both PVC UIDs retained) but a **one-way door per StatefulSet**: `volumeClaimTemplates` labels only apply at PVC creation, so pre-existing PVCs keep their original 7-key label set and ordinals carry mixed label sets after migration. v3.0 will flip the default to `true`. |
+| `global.compat.chartLabelInPods` | bool | `true` | Emit `helm.sh/chart` on pod templates. Its value changes with every chart version and so restarts all pods on a chart bump. Setting `false` restarts them one last time. v3.0 will flip the default to `false` (2.11.0). |
+| `global.compat.namespacedClusterRoles` | bool | `false` | Append the release namespace to per-component ClusterRole and ClusterRoleBinding names. Changing it creates new objects and removes the old. v3.0 will flip the default to `true` (2.11.0). See [RBAC](#rbac). |
 | `global.selectorLabels` | map | unset | Labels added to both `common.labels` and every generated selector. Use as a stable discriminator when `global.compat.instanceInSelector` is `false`. A key that collides with a chart-emitted label (e.g. `app.kubernetes.io/component`) **overrides** it rather than being emitted twice. Immutable in practice — changing these on a live workload also requires delete/recreate. Also lands in `volumeClaimTemplates[].metadata.labels` when `global.compat.stableVolumeClaimTemplateLabels` is `true`. Per-component overrides: [`<cmp>.selectorLabels`](#per-component-selector-labels). |
 | `global.extraLabels` | map | unset | Labels merged into `common.labels` on every resource. NOT added to selectors — see `global.selectorLabels` for that. On a StatefulSet these labels also land in `volumeClaimTemplates[].metadata.labels`, which is immutable in practice — changing this on a live StatefulSet requires delete/recreate — **unless** `global.compat.stableVolumeClaimTemplateLabels` is `true`, in which case `extraLabels` is excluded from `volumeClaimTemplates` (only `global.selectorLabels` still reaches it there). |
 | `global.annotations` | map | unset | Annotations merged into workloads (Deployment/StatefulSet/DaemonSet/Job/CronJob), ConfigMap, Secret, ExternalSecret, Service, ServiceAccount, PDB, PVC, PodMonitor, NetworkPolicy, RBAC, PriorityClass, ScaledObject and TriggerAuthentication. A resource's own `annotations` wins on key conflict. **Not** applied to HPA, VPA, HTTPRoute, PrometheusRule or ServiceMonitor (set those per-resource), nor to Ingress (use `global.ingress.annotations`). |

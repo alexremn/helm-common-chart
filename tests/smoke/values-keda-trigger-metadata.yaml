@@ -1,0 +1,19 @@
+# Every trigger type passes its other keys on as KEDA metadata.
+# want: activationThreshold: "7"
+# want: customHeaders: X-Scope=team
+# want: end: 0 20 * * *
+# want: mode: MessageRate
+# want: hostFromEnv: RABBITMQ_URL
+# want: address: redis.example:6379
+# not: addressFromEnv
+# want: awsEndpoint: "" awsRegion: eu-west-1
+render: [[chart.scaledobject, worker]]
+worker:
+  scaling:
+    max: 5
+    triggers:
+      - { type: prometheus, serverAddress: "http://p", query: up, threshold: 5, activationThreshold: 7, metadata: { customHeaders: X-Scope=team } }
+      - { type: cron, start: "0 8 * * *", end: "0 20 * * *", desiredReplicas: 3 }
+      - { type: rabbitmq, queueName: q, mode: MessageRate, value: 5, hostFromEnv: RABBITMQ_URL }
+      - { type: redis, listName: l, listLength: 5, address: "redis.example:6379" }
+      - { type: aws-sqs-queue, metadata: { queueURL: "https://sqs.example/q", awsRegion: eu-west-1, awsEndpoint: "" } }

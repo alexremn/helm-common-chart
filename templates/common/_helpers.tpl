@@ -321,21 +321,52 @@ Usage:
 
 {{/*
 A component's values as YAML, wherever the component is declared: top level,
-`cronjobs` or `jobs`, first hit wins (the order common.selectorLabels uses).
-For the resources a Job or CronJob needs next to itself: ServiceAccount, RBAC,
-NetworkPolicy.
+`cronjobs`, `jobs` or `scaledJobs`, first hit wins (the order
+common.selectorLabels uses). For the resources a job needs next to itself:
+ServiceAccount, RBAC, NetworkPolicy. With `omitDisabled`, which chart.all sets,
+an `enabled: false` component does not count.
 Usage: {{- $componentValues := include "common.component.values" . | fromYaml }}
 */}}
 {{- define "common.component.values" -}}
 {{- $key := include "common.cmp.valuesKey" .cmp -}}
 {{- $found := dict -}}
-{{- range $holder := list .Values .Values.cronjobs .Values.jobs -}}
+{{- range $holder := list .Values .Values.cronjobs .Values.jobs .Values.scaledJobs -}}
 {{- if and (not $found) (kindIs "map" $holder) -}}
 {{- $candidate := index $holder $key -}}
-{{- if kindIs "map" $candidate }}{{- $found = $candidate }}{{- end -}}
+{{- if kindIs "map" $candidate -}}
+{{- if not (and $.omitDisabled (eq (toString $candidate.enabled) "false")) }}{{- $found = $candidate }}{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- toYaml $found -}}
+{{- end -}}
+
+{{/*
+"true" when an optional resource's config map is set and not `enabled: false`.
+Usage: {{- if include "common.enabled" $componentValues.hpa }}
+*/}}
+{{- define "common.enabled" -}}
+{{- if and (kindIs "map" .) . -}}{{- if ne (dig "enabled" true .) false -}}true{{- end -}}{{- end -}}
+{{- end -}}
+
+{{/*
+"true" when the component has a ServiceAccount to run as: chart.serviceaccount
+creates it (unless `enabled` or `create` is false), or an externally managed
+one is named.
+Usage: {{- if include "common.serviceAccount.exists" $componentValues }}
+*/}}
+{{- define "common.serviceAccount.exists" -}}
+{{- $sa := dict -}}
+{{- if kindIs "map" .serviceAccount }}{{- $sa = .serviceAccount }}{{- end -}}
+{{- if or (and (ne (dig "enabled" true $sa) false) (ne (dig "create" true $sa) false)) (dig "name" "" $sa) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+"true" when the component declares its own RBAC rules.
+Usage: {{- if include "common.rbac.declared" $componentValues }}
+*/}}
+{{- define "common.rbac.declared" -}}
+{{- if or (default dict .rbac).role (default dict .rbacCluster).clusterRole -}}true{{- end -}}
 {{- end -}}
 
 {{/*

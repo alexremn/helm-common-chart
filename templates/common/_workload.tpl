@@ -103,23 +103,44 @@ Usage:
 {{/*
 Resolve the container image for a workload component.
 Lookup order:
-  1. component.image (string or map)
+  1. component.image (string or map). A map without a repository, such as
+     {tag: "2.0"}, is layered over a map-form .Values.global.image.
   2. .Values.global.image
   3. .Values.werf.image.app  (legacy)
   4. .Chart.AppVersion, as the tag for repository-only image maps
+
+`.Values.global.imageRegistry` goes in front of a map-form image that sets no
+`registry` and whose repository does not start with a registry host.
 */}}
 {{- define "common.workload.image" -}}
 {{- $root := .root -}}
 {{- $component := default dict .component -}}
 {{- $cmp := default "" .cmp -}}
 {{- $values := omit (default dict (default dict $root).Values) -}}
-{{- $candidate := coalesce $component.image (dig "global" "image" nil $values) (dig "werf" "image" "app" nil $values) -}}
+{{- $globalImage := dig "global" "image" nil $values -}}
+{{- $candidate := coalesce $component.image $globalImage (dig "werf" "image" "app" nil $values) -}}
+{{- if and (kindIs "map" $component.image) (kindIs "map" $globalImage) -}}
+  {{- if and $component.image (not (or $component.image.image $component.image.repository $component.image.name $globalImage.image)) -}}
+    {{- /* A version set here replaces the global one in any form: a global digest would win over the tag. */ -}}
+    {{- if or $component.image.tag $component.image.version $component.image.digest -}}
+      {{- $globalImage = omit $globalImage "tag" "version" "digest" -}}
+    {{- end -}}
+    {{- $candidate = mergeOverwrite (deepCopy $globalImage) $component.image -}}
+  {{- end -}}
+{{- end -}}
 {{- if empty $candidate -}}
   {{- fail (printf "Unable to resolve image for component '%s'. Tried (in order): component.image, .Values.global.image, .Values.werf.image.app." $cmp) -}}
 {{- end -}}
 {{- $unset := list nil "" -}}
 {{- if and (kindIs "map" $candidate) (not (hasKey $candidate "image")) (has $candidate.tag $unset) (has $candidate.version $unset) (has $candidate.digest $unset) (default "" $root.Chart.AppVersion) -}}
   {{- $candidate = set (deepCopy $candidate) "tag" $root.Chart.AppVersion -}}
+{{- end -}}
+{{- $registry := dig "global" "imageRegistry" "" $values -}}
+{{- if and $registry (kindIs "map" $candidate) -}}
+  {{- $repository := coalesce $candidate.repository $candidate.name "" -}}
+  {{- if not (or $candidate.image $candidate.registry (regexMatch "^([^/]*[.:][^/]*|localhost)/" $repository)) -}}
+    {{- $candidate = set (deepCopy $candidate) "registry" $registry -}}
+  {{- end -}}
 {{- end -}}
 {{ include "common.image.toString" $candidate }}
 {{- end }}
@@ -153,6 +174,28 @@ Resolve `imagePullPolicy`. See `docs/values-reference.md` for resolution order.
 {{- $policy := coalesce $component.imagePullPolicy $componentImagePullPolicy (dig "global" "imagePullPolicy" nil $values) $globalImagePullPolicy (dig "werf" "image" "pullPolicy" nil $values) $defaultPolicy -}}
 {{ $policy }}
 {{- end }}
+
+{{/*
+Fail when extraContainerConfig / extraPodConfig repeats a key the chart renders:
+a YAML parser keeps the last one, which silently drops the chart's (a whole
+securityContext, say), and strict decoders reject the manifest.
+
+Parameters: cmp, field, extra (the map), rendered (list of rendered sections)
+*/}}
+{{- define "common.extraConfig.check" -}}
+{{- $instead := dict
+    "image" "image" "securityContext" (ternary "securityContext.pod" "securityContext.container" (eq .field "extraPodConfig"))
+    "readinessProbe" "probes" "livenessProbe" "probes" "startupProbe" "probes"
+    "serviceAccountName" "serviceAccount.name" "automountServiceAccountToken" "serviceAccount.automount"
+    "terminationGracePeriodSeconds" "terminationGracePeriod" -}}
+{{- $rendered := join "\n" .rendered -}}
+{{- if hasKey .extra "<<" }}{{- fail (printf "component '%s': %s cannot hold a YAML merge key (<<), which would replace what the chart renders" .cmp .field) }}{{- end -}}
+{{- range $key := keys .extra | sortAlpha -}}
+{{- if regexMatch (printf "(?m)^%s:" (regexQuoteMeta $key)) $rendered -}}
+{{- fail (printf "component '%s': %s.%s repeats a key the chart already renders. Set `%s` on the component instead" $.cmp $.field $key (default $key (index $instead $key))) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 
 {{/*
 Render a full pod spec body for a workload.
@@ -259,14 +302,16 @@ includeTerminationGracePeriod: true
 {{- if and (kindIs "map" $component) (kindIs "map" $component.extraPodConfig) (hasKey $component.extraPodConfig "containers") -}}
   {{- fail (printf "component %q: extraPodConfig.containers collides with the pod's own containers list (last-key-wins silently drops the main container). Add long-running containers via `sidecars:` instead." $cmp) -}}
 {{- end -}}
+{{- $pc := "" -}}
+{{- $ha := "" -}}
 {{- if $includePriorityClassName -}}
-  {{- $pc := include "common.priorityClassName" $component | trim -}}
+  {{- $pc = include "common.priorityClassName" $component | trim -}}
   {{- if $pc -}}
 {{ $pc }}
 {{ end -}}
 {{- end -}}
 {{- if $includeHostAliases -}}
-  {{- $ha := include "common.hostAliases" $component | trim -}}
+  {{- $ha = include "common.hostAliases" $component | trim -}}
   {{- if $ha -}}
 {{ $ha }}
 {{ end -}}
@@ -278,56 +323,33 @@ containers:
   - name: {{ $cmp }}
     image: {{ $imageStr }}
     imagePullPolicy: {{ include "common.workload.imagePullPolicy" (dict "root" $root "component" $component "image" $imageStr) | quote }}
-    {{- $cmd := include "common.command" $component | trim }}
-    {{- if $cmd }}
-    {{- $cmd | nindent 4 }}
-    {{- end }}
-    {{- $args := include "common.args" $component | trim }}
-    {{- if $args }}
-    {{- $args | nindent 4 }}
-    {{- end }}
-    {{- if $includePorts }}
-    {{- $ports := include "common.ports" $component | trim }}
-    {{- if $ports }}
-    {{- $ports | nindent 4 }}
-    {{- end }}
-    {{- end }}
-    {{- $envFrom := include "common.envFrom" (dict "svc" $component "global" (default dict $root.Values.global) "root" $root) | trim }}
-    {{- if $envFrom }}
-    {{- $envFrom | nindent 4 }}
-    {{- end }}
+    {{- /* Table-driven, like the pod sections below: order is the field order. */ -}}
+    {{- $container := list
+        (include "common.command" $component | trim)
+        (include "common.args" $component | trim)
+        (ternary (include "common.ports" $component | trim) "" $includePorts)
+        (include "common.envFrom" (dict "svc" $component "global" (default dict $root.Values.global) "root" $root) | trim)
+    -}}
     {{- /* F2: pass a curated context (Values/Release/Chart + componentValues)
            so consumer env templates can read root .Values without exposing
            the full chart root (sibling components, helm built-ins). */ -}}
-    {{- $envs := include "common.envs" (dict "Values" $root.Values "Release" $root.Release "Chart" $root.Chart "componentValues" $component "cmp" $cmp) | trim }}
-    {{- if $envs }}
-    {{- $envs | nindent 4 }}
+    {{- $container = append $container (include "common.envs" (dict "Values" $root.Values "Release" $root.Release "Chart" $root.Chart "componentValues" $component "cmp" $cmp) | trim) -}}
+    {{- $container = append $container (include "common.resources" $component | trim) -}}
+    {{- if $includeProbes -}}
+    {{- $container = append $container (include "common.probes" (merge (deepCopy $component) (dict "_root" $root "_cmp" $cmp)) | trim) -}}
+    {{- end -}}
+    {{- $container = append $container (include "common.container.securityContext" (dict "root" $root "component" $component) | trim) -}}
+    {{- if $includeLifecycle -}}
+    {{- $container = append $container (include "common.lifecycle" $component | trim) -}}
+    {{- end -}}
+    {{- $container = append $container (include "common.volumeMounts" $component | trim) -}}
+    {{- range $section := $container }}
+    {{- if $section }}
+    {{- $section | nindent 4 }}
     {{- end }}
-    {{- $res := include "common.resources" $component | trim }}
-    {{- if $res }}
-    {{- $res | nindent 4 }}
-    {{- end }}
-    {{- if $includeProbes }}
-    {{- $probes := include "common.probes" (merge (deepCopy $component) (dict "_root" $root)) | trim }}
-    {{- if $probes }}
-    {{- $probes | nindent 4 }}
-    {{- end }}
-    {{- end }}
-    {{- $secCtx := include "common.container.securityContext" (dict "root" $root "component" $component) | trim }}
-    {{- if $secCtx }}
-    {{- $secCtx | nindent 4 }}
-    {{- end }}
-    {{- if $includeLifecycle }}
-    {{- $lc := include "common.lifecycle" $component | trim }}
-    {{- if $lc }}
-    {{- $lc | nindent 4 }}
-    {{- end }}
-    {{- end }}
-    {{- $vm := include "common.volumeMounts" $component | trim }}
-    {{- if $vm }}
-    {{- $vm | nindent 4 }}
     {{- end }}
     {{- with $component.extraContainerConfig }}
+    {{- include "common.extraConfig.check" (dict "cmp" $cmp "field" "extraContainerConfig" "extra" . "rendered" (prepend $container "name:\nimage:\nimagePullPolicy:")) }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 {{- /* Sidecars are appended to THIS containers list, after the main container,
@@ -361,7 +383,7 @@ terminationGracePeriodSeconds: {{ ternary 30 $component.terminationGracePeriod (
     (include "common.imagePullSecrets" (dict "component" $component "root" $root) | trim)
 -}}
 {{- if $includeTopologySpreadConstraints -}}
-  {{- $sections = append $sections (include "common.topologySpreadConstraints" $component | trim) -}}
+  {{- $sections = append $sections (include "common.topologySpreadConstraints" (dict "component" $component "matchLabels" (include "common.labels.matchLabels" (dict "svc" $svc "cmp" $cmp "Values" $root.Values "Release" $root.Release))) | trim) -}}
 {{- end -}}
 {{- $sections = append $sections (include "common.podRuntime" $component | trim) -}}
 {{- range $section := $sections }}
@@ -370,6 +392,8 @@ terminationGracePeriodSeconds: {{ ternary 30 $component.terminationGracePeriod (
 {{- end }}
 {{- end }}
 {{- with $component.extraPodConfig }}
+{{- $always := list "containers:" (ternary "restartPolicy:" "" (not (empty $.restartPolicy))) (ternary "terminationGracePeriodSeconds:" "" $includeTerminationGracePeriod) }}
+{{- include "common.extraConfig.check" (dict "cmp" $cmp "field" "extraPodConfig" "extra" . "rendered" (concat $always (list $pc $ha $ic) $sections)) }}
 {{ toYaml . }}
 {{- end }}
 {{- end -}}

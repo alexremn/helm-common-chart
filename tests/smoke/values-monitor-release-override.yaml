@@ -10,6 +10,7 @@ global:
     releaseLabel: kube-prometheus-stack
 
 web:
+  probes: { port: metrics }
   ports:
     metrics: 9090
   serviceMonitor:

@@ -36,12 +36,12 @@ metadata:
   name: {{ $cmp }}
   labels:
     {{- include "common.labels" $labelCtx | nindent 4 }}
-  {{- $emitReplicasAnn := and $replicasOnCreationAnnotation (not $componentValues.replicas) (and ($componentValues.scaling) ($componentValues.scaling.min)) }}
+  {{- $emitReplicasAnn := and $replicasOnCreationAnnotation (not $componentValues.replicas) (include "common.enabled" $componentValues.scaling) $componentValues.scaling.min }}
   {{- $extraAnn := dict }}
   {{- if $emitReplicasAnn }}{{- $_ := set $extraAnn $replicasOnCreationAnnotation ($componentValues.scaling.min | toString) }}{{- end }}
   {{- include "common.workload.annotations" (dict "root" . "component" $componentValues "extra" $extraAnn) }}
 spec:
-  {{- if not (or $componentValues.scaling $componentValues.hpa) }}
+  {{- if not (or (include "common.enabled" $componentValues.scaling) (include "common.enabled" $componentValues.hpa)) }}
   {{- /* Defaults apply only when unset/null: `default`/`with` would also discard an explicit 0. */}}
   replicas: {{ ternary 1 (int $componentValues.replicas) (kindIs "invalid" $componentValues.replicas) }}
   {{- end }}
@@ -81,7 +81,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "common.labels" $labelCtx | nindent 8 }}
+        {{- include "common.labels.pod" $labelCtx | nindent 8 }}
       {{- $podAnn := include "common.podAnnotations" $componentValues | trim }}
       {{- $configChecksum := include "common.configChecksum" (dict "root" $ "component" $componentValues "cmp" $cmp) | trim }}
       {{- include "common.podTemplate.annotations" (dict "configChecksum" $configChecksum "podAnnotations" $podAnn) }}

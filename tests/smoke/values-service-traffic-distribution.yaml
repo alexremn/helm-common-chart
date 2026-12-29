@@ -1,0 +1,8 @@
+# k8s: 1.31.0
+# want: loadBalancerClass: "internal"
+# want: trafficDistribution: "PreferClose"
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker], [chart.service, worker]]
+worker:
+  ports: { http: 8080 }
+  service: { type: LoadBalancer, loadBalancerClass: internal, trafficDistribution: PreferClose }

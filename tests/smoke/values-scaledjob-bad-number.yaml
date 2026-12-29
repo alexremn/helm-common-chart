@@ -1,0 +1,4 @@
+# error: scaledJobs.encode.parallelism must be a whole number
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.scaledjob, encode]]
+scaledJobs: { encode: { parallelism: two, scaling: { triggers: [{ type: cpu }] } } }

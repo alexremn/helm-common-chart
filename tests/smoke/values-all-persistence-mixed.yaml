@@ -1,0 +1,10 @@
+# chart.all creates the sized claims and leaves the existing one alone.
+# want: kind: PersistentVolumeClaim apiVersion: v1 metadata: name: fresh
+# want: claimName: existing
+# not: metadata: name: existing
+renderAll: true
+global: { image: ghcr.io/example/app:1.0.0 }
+worker:
+  workloadKind: Deployment
+  probes: false
+  persistence: [{ name: fresh, size: 1Gi, mountPath: /a }, { name: existing, mountPath: /b }]

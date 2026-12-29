@@ -1,0 +1,21 @@
+# enabled: false switches off each optional resource, and the Deployment gets
+# its replicas back when autoscaling is off.
+# want: replicas: 3
+# not: PodDisruptionBudget
+# not: HorizontalPodAutoscaler
+# not: VerticalPodAutoscaler
+# not: ScaledObject
+# not: HTTPRoute
+# not: kind: Service
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker], [chart.pdb, worker], [chart.hpa, worker], [chart.vpa, worker], [chart.scaledobject, worker], [chart.httproute, worker], [chart.service, worker]]
+worker:
+  replicas: 3
+  ports: { http: 8080 }
+  service: { enabled: false }
+  pdb: { enabled: false }
+  hpa: { enabled: false, maxReplicas: 3 }
+  vpa: { enabled: false }
+  scaling: { enabled: false, max: 3, triggers: [{ type: cpu, value: 50 }] }
+  httpRoute: { enabled: false, parentRefs: [{ name: gateway }] }
+  httpRoutes: { api: { enabled: false, parentRefs: [{ name: gateway }] } }

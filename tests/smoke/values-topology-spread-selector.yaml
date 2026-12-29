@@ -1,0 +1,10 @@
+# A constraint without a labelSelector matches no pod, so it gets the component's.
+# want: topologySpreadConstraints: - labelSelector: matchLabels: app.kubernetes.io/component: worker app.kubernetes.io/instance: smoke app.kubernetes.io/name: common-smoke maxSkew: 1
+# want: - labelSelector: matchLabels: app: other maxSkew: 1
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  probes: false
+  topologySpreadConstraints:
+    - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway }
+    - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: other } } }

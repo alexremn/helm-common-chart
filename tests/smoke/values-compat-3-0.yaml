@@ -1,0 +1,13 @@
+# The 3.0 defaults, opt-in: a ClusterRole name per namespace, and no chart
+# version in pod labels (it restarted every pod on a library or chart bump).
+# want: kind: ClusterRole metadata: name: app-worker-default
+# want: roleRef: apiGroup: rbac.authorization.k8s.io kind: ClusterRole name: app-worker-default
+# want: template: metadata: labels: app.kubernetes.io/name: app
+global:
+  name: app
+  image: ghcr.io/example/app:1.0.0
+  compat: { namespacedClusterRoles: true, chartLabelInPods: false }
+render: [[chart.rbac, worker], [chart.deployment, worker]]
+worker:
+  probes: false
+  rbacCluster: { clusterRole: { rules: [{ apiGroups: [""], resources: [nodes], verbs: [get] }] } }

@@ -41,7 +41,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "common.labels" $labelCtx | nindent 8 }}
+        {{- include "common.labels.pod" $labelCtx | nindent 8 }}
       {{- $podAnn := include "common.podAnnotations" $componentValues | trim }}
       {{- $configChecksum := include "common.configChecksum" (dict "root" $ "component" $componentValues "cmp" $cmp) | trim }}
       {{- include "common.podTemplate.annotations" (dict "configChecksum" $configChecksum "podAnnotations" $podAnn) }}

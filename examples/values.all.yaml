@@ -1,0 +1,43 @@
+# Example values for chart.all: the whole chart is one template,
+#   {{ include "chart.all" . }}
+# Use as: -f examples/values.all.yaml
+
+name: shop
+environment: prod
+
+global:
+  image:
+    repository: ghcr.io/example/shop
+    tag: "1.0.0"
+
+api:
+  workloadKind: Deployment
+  ports:
+    http: 8080
+  hpa:
+    minReplicas: 2
+    maxReplicas: 6
+  pdb:
+    maxUnavailable: 1
+  ingress:
+    main:
+      className: nginx
+      domains: [shop.example.com]
+      tls: true
+
+worker:
+  workloadKind: Deployment
+  probes: false
+  image:
+    tag: "1.1.0"          # layered over global.image
+  command: [bin/worker]
+
+jobs:
+  migrate:
+    hook: PreSync         # re-created on every deploy
+    command: [bin/migrate]
+
+cronjobs:
+  cleanup:
+    schedule: "0 3 * * *"
+    command: [bin/cleanup]

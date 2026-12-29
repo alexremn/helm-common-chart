@@ -1,0 +1,8 @@
+# A component with RBAC rules runs as the ServiceAccount its binding names.
+# want: subjects: - kind: ServiceAccount name: worker
+# want: serviceAccountName: worker
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.serviceaccount, worker], [chart.rbac, worker], [chart.deployment, worker]]
+worker:
+  probes: false
+  rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } }

@@ -1,0 +1,77 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: encoder
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: encode
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+automountServiceAccountToken: false
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: encode
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: encode
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+  annotations:
+    autoscaling.keda.sh/paused: "true"
+spec:
+  pollingInterval: 30
+  minReplicaCount: 0
+  maxReplicaCount: 20
+  successfulJobsHistoryLimit: 0
+  failedJobsHistoryLimit: 1
+  envSourceContainerName: "encode"
+  scalingStrategy:
+    strategy: accurate
+  jobTargetRef:
+    backoffLimit: 0
+    activeDeadlineSeconds: 3600
+    completions: 1
+    completionMode: "Indexed"
+    template:
+      metadata:
+        labels:
+          helm.sh/chart: common-smoke-0.1.0
+          app.kubernetes.io/name: common-smoke
+          app.kubernetes.io/component: encode
+          helm.sh/environment: "default"
+          app.kubernetes.io/instance: smoke
+          app.kubernetes.io/managed-by: Helm
+          app.kubernetes.io/version: "7.8.9"
+      spec:
+        containers:
+          - name: encode
+            image: ghcr.io/example/app:1.0.0
+            imagePullPolicy: "IfNotPresent"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+        restartPolicy: "Never"
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+        serviceAccountName: encoder
+        automountServiceAccountToken: false
+  triggers:
+    - type: aws-sqs-queue
+      metadata:
+        awsRegion: eu-west-1
+        queueLength: "1"
+        queueURL: https://sqs.example/q

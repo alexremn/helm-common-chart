@@ -1,0 +1,14 @@
+# A component overrides only the tag; global.imageRegistry goes in front of a
+# repository that names no registry.
+# want: image: registry.example.com/team/app:2.0.0
+# want: image: registry.example.com/other/app:1.0.0
+# want: image: ghcr.io/example/app:1.0.0
+# want: image: quay.io/x/app:1.0.0
+global:
+  imageRegistry: registry.example.com
+  image: { repository: team/app, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+render: [[chart.deployment, tag-only], [chart.deployment, own-repo], [chart.deployment, with-host], [chart.deployment, own-registry]]
+tag_only: { probes: false, image: { tag: 2.0.0 } }
+own_repo: { probes: false, image: { repository: other/app, tag: 1.0.0 } }
+with_host: { probes: false, image: { repository: ghcr.io/example/app, tag: 1.0.0 } }
+own_registry: { probes: false, image: { registry: quay.io, repository: x/app, tag: 1.0.0 } }

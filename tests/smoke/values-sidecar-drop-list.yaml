@@ -1,0 +1,9 @@
+# A drop list replaces the default one for the sidecars as for the main container.
+# want: - name: logger image: ghcr.io/example/logger:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: - NET_RAW - SYS_CHROOT
+# not: - ALL
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker:
+  probes: false
+  securityContext: { container: { capabilities: { drop: [NET_RAW, SYS_CHROOT] } } }
+  sidecars: { logger: { image: ghcr.io/example/logger:1.0.0 } }

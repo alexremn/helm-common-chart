@@ -81,6 +81,9 @@ Usage: {{- include "chart.service.options" $serviceConfig }}
   {{- with .publishNotReadyAddresses }}
   publishNotReadyAddresses: {{ . }}
   {{- end }}
+  {{- with .trafficDistribution }}
+  trafficDistribution: {{ . | quote }}
+  {{- end }}
 {{- end }}
 
 {{/*
@@ -97,16 +100,20 @@ Usage: {{- include "chart.service.exposure" $serviceConfig }}
   {{- with .loadBalancerSourceRanges }}
   loadBalancerSourceRanges: {{ toYaml . | nindent 4 }}
   {{- end }}
+  {{- with .loadBalancerClass }}
+  loadBalancerClass: {{ . | quote }}
+  {{- end }}
 {{- end }}
 
 {{- define "chart.service" }}
----
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
 {{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
 {{- $serviceConfig := dig "service" dict $componentValues }}
 {{- $ports := $componentValues.ports | default dict }}
+{{- if ne (dig "enabled" true $serviceConfig) false }}
+---
 {{- /* label/render context; canonical shape: common.workload.context.doc */ -}}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- if not $ports }}
@@ -142,6 +149,7 @@ metadata:
   name: {{ include "common.safeName" (dict "name" (printf "%s-%s" $cmp $extraName)) | trim }}
   labels:
     {{- include "common.labels" $labelCtx | nindent 4 }}
+    helm-common-chart/extra-service: {{ $extraName | quote }}
   {{- $extraAnn := include "common.metadata.annotations" (dict "root" $ "annotations" (dig "annotations" dict $extra)) | trim }}
   {{- if $extraAnn }}
   annotations:
@@ -152,7 +160,7 @@ spec:
   type: {{ $type }}
   {{- /* Kubernetes rejects these on a ClusterIP Service, and this chart used to ignore them. */ -}}
   {{- if eq $type "ClusterIP" }}
-  {{- $extra = omit $extra "externalTrafficPolicy" "loadBalancerIP" "loadBalancerSourceRanges" }}
+  {{- $extra = omit $extra "externalTrafficPolicy" "loadBalancerIP" "loadBalancerSourceRanges" "loadBalancerClass" }}
   {{- end }}
   {{- include "chart.service.options" $extra }}
   ports:
@@ -163,6 +171,7 @@ spec:
   {{- include "chart.service.exposure" $extra }}
 {{- end }}
 {{ end }}
+{{- end }}
 {{- end }}
 
 {{/*

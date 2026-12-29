@@ -1,0 +1,57 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+spec:
+  scaleTargetRef:
+    name: worker
+    kind: Deployment
+  pollingInterval: 30
+  cooldownPeriod: 180
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  advanced:
+    restoreToOriginalReplicaCount: false
+  triggers:
+    - type: prometheus
+      metadata:
+        activationThreshold: "7"
+        customHeaders: X-Scope=team
+        query: up
+        serverAddress: http://p
+        threshold: "5"
+    - type: cron
+      metadata:
+        desiredReplicas: "3"
+        end: 0 20 * * *
+        start: 0 8 * * *
+        timezone: Etc/UTC
+    - type: rabbitmq
+      metadata:
+        hostFromEnv: RABBITMQ_URL
+        mode: MessageRate
+        queueName: q
+        value: "5"
+    - type: redis
+      metadata:
+        address: redis.example:6379
+        enableTLS: "true"
+        listLength: "5"
+        listName: l
+        passwordFromEnv: REDIS_PASSWORD
+        usernameFromEnv: REDIS_USERNAME
+    - type: aws-sqs-queue
+      metadata:
+        awsEndpoint: ""
+        awsRegion: eu-west-1
+        queueURL: https://sqs.example/q

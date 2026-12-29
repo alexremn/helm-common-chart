@@ -1,0 +1,4 @@
+# error: extraPodConfig.automountServiceAccountToken repeats a key
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, worker]]
+worker: { probes: false, extraPodConfig: { automountServiceAccountToken: true } }

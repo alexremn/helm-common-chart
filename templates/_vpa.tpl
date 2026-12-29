@@ -13,7 +13,7 @@ operator must be installed in the cluster.
 {{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
 {{- $vpa := $componentValues.vpa | default dict }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
-{{- if $vpa }}
+{{- if include "common.enabled" $vpa }}
 ---
 apiVersion: autoscaling.k8s.io/v1
 kind: VerticalPodAutoscaler
@@ -27,7 +27,7 @@ metadata:
 spec:
   targetRef:
     apiVersion: {{ default "apps/v1" (dig "targetRef" "apiVersion" "apps/v1" $vpa) }}
-    kind: {{ default "Deployment" (dig "targetRef" "kind" "Deployment" $vpa) }}
+    kind: {{ coalesce (dig "targetRef" "kind" "" $vpa) $componentValues.workloadKind "Deployment" }}
     name: {{ default $cmp (dig "targetRef" "name" $cmp $vpa) }}
   {{- with $vpa.updatePolicy }}
   updatePolicy: {{ toYaml . | nindent 4 }}

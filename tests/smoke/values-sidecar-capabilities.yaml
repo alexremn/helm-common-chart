@@ -1,0 +1,23 @@
+# What the component takes away from the global defaults, it takes away from its
+# sidecars too. What it adds stays with the main container.
+# want: - name: logger image: ghcr.io/example/logger:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: add: [] drop: - NET_RAW - SYS_CHROOT privileged: false procMount: Default seLinuxOptions: level: s0
+# want: - name: shipper image: ghcr.io/example/logger:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: add: - NET_ADMIN drop: - NET_RAW privileged: true procMount: Unmasked
+global:
+  image: ghcr.io/example/app:1.0.0
+  securityContext: { container: { capabilities: { add: [NET_ADMIN], drop: [] }, procMount: Unmasked, privileged: true } }
+render: [[chart.deployment, worker], [chart.deployment, tuner]]
+worker:
+  probes: false
+  securityContext:
+    container:
+      capabilities: { add: [], drop: [NET_RAW, SYS_CHROOT] }
+      procMount: Default
+      privileged: "False"
+      seccompProfile: { type: Unconfined }
+      seLinuxOptions: { type: spc_t, level: s0 }
+  sidecars: { logger: { image: ghcr.io/example/logger:1.0.0 } }
+tuner:
+  annotations: { ignore-check.kube-linter.io/privileged-container: the case under test }
+  probes: false
+  securityContext: { container: { capabilities: { add: [NET_ADMIN, SYS_TIME], drop: [NET_RAW] } } }
+  sidecars: { shipper: { image: ghcr.io/example/logger:1.0.0 } }

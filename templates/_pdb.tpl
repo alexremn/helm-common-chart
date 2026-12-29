@@ -7,12 +7,13 @@ during voluntary disruptions like upgrades.
 */}}
 
 {{- define "chart.pdb" }}
----
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
 {{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
 {{- $pdbConfig := $componentValues.pdb | default dict }}
+{{- if ne (dig "enabled" true $pdbConfig) false }}
+---
 {{- $values := omit (default dict .Values) }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 
@@ -48,4 +49,5 @@ spec:
   {{- with $pdbConfig.unhealthyPodEvictionPolicy }}
   unhealthyPodEvictionPolicy: {{ . }}
   {{- end }}
+{{- end }}
 {{- end -}}
