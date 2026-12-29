@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.10.2"
+version: "2.11.0"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,25 +30,43 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "An entry of service.extraServices honours its own loadBalancerSourceRanges, externalTrafficPolicy, nodePorts and the other options the main Service has. They were ignored, so a LoadBalancer restricted there was open to everyone. Nothing is inherited from the main Service."
-    - kind: fixed
-      description: "chart.serviceaccount, chart.rbac and chart.networkpolicy read components under cronjobs and jobs; their name, annotations (IRSA) and rules were ignored."
-    - kind: fixed
-      description: "An environment without a config.dict.<env> template no longer fails the render, which under deployTool argocd broke every Deployment."
-    - kind: fixed
-      description: "imagePullSecrets given as plain names renders {name: ...} on pods and ServiceAccounts."
-    - kind: fixed
-      description: "securityContext.container honours runAsUser, runAsGroup and appArmorProfile; securityContext.pod honours seLinuxOptions, seLinuxChangePolicy, supplementalGroupsPolicy, windowsOptions and appArmorProfile."
-    - kind: fixed
-      description: "scaling.pausedReplicaCount 0 pauses the workload at 0 replicas. It was ignored, so check for a leftover 0 before upgrading: it now stops the workload."
-    - kind: fixed
-      description: "A key in config.dict.common, config.dict.<env> and configmap.data is emitted once, the later one wins. If yours repeat a key, the ConfigMap text changes, so with checksum/config on (the default under argocd) the pods roll once on upgrade."
-    - kind: fixed
-      description: "configs.<name>.fromFiles keeps the indentation of a file whose first line is indented. It was stripped, or failed the render."
-    - kind: fixed
-      description: "Label values that read as numbers are quoted, and \"+\" in a version label becomes \"_\"."
+      description: "Sidecars and init containers no longer inherit privileges from the main container: privileged, allowPrivilegeEscalation, added capabilities, procMount, Unconfined seccomp and AppArmor profiles, an unconfined SELinux type. One that needs them sets its own securityContext."
+    - kind: security
+      description: "networkPolicy.egress rules take effect without policyTypes listing Egress. They were ignored, so check yours before upgrading: traffic they do not list, DNS included, is now blocked."
+    - kind: added
+      description: "chart.all renders everything the values declare from one include. A component names its kind in workloadKind, which hpa, vpa and scaling also use as the kind they target."
+    - kind: added
+      description: "chart.scaledjob renders KEDA ScaledJobs from scaledJobs."
+    - kind: added
+      description: "jobs.<name>.hookWeight orders hooks, and chart.scaledjob reads scaling.annotations."
+    - kind: added
+      description: "enabled: false on hpa, vpa, scaling, pdb, service and httpRoute; probes.<phase>: false; probe scheme and host; volumes in Kubernetes form; service trafficDistribution and loadBalancerClass; serviceMonitor.service; any HTTPRoute rule field."
+    - kind: added
+      description: "A component image without a repository, such as only a tag, is layered over global.image."
+    - kind: added
+      description: "global.compat.chartLabelInPods and global.compat.namespacedClusterRoles opt in to two 3.0 defaults."
     - kind: changed
-      description: "An ExternalSecret with secretKey but no properties, includes, dataFrom, generated or template fails the render instead of rendering \"data: null\"."
+      description: "jobs.<name>.hook, ignored under plain Helm until now, emits helm.sh/hook there. It accepts PreSync, Sync, PostSync and Skip; another value fails the render. Hand-written helm.sh annotations win. On a first install a PreSync job runs before the other objects of the release exist."
+    - kind: changed
+      description: "Every option on a KEDA trigger is passed on as metadata, flat or under metadata. Options that were ignored take effect: check for a redis address, and for passwords and tokens, which would be readable in the ScaledObject. Use authenticationRef for those."
+    - kind: changed
+      description: "global.imageRegistry is read. If you set it for a subchart, map-form images of this chart without a registry now use it too."
+    - kind: changed
+      description: "Services from service.extraServices carry the label helm-common-chart/extra-service."
+    - kind: changed
+      description: "A pod whose component declares rbac runs as the ServiceAccount the role is bound to. Include chart.serviceaccount for it, or the pods are not created."
+    - kind: changed
+      description: "scaling renders no KEDA fallback unless one is set. The default of 1 replica scaled a busy workload down when its metrics source failed."
+    - kind: changed
+      description: "Under deployTool argocd an ExternalSecret refreshes every 1h instead of every 10000h. global.externalSecrets.refreshInterval changes it."
+    - kind: changed
+      description: "These now fail the render instead of deploying something broken: a probe port name that is not in ports; a component key written with \"-\"; an httpRoute without a port when the component exposes neither http nor 80; rbac without a ServiceAccount; a cron trigger without start or end; a fromFiles glob that matches nothing; an extraPodConfig or extraContainerConfig key the chart already renders."
+    - kind: fixed
+      description: "A topologySpreadConstraints entry without a labelSelector gets the labels of the component. It matched no pods."
+    - kind: fixed
+      description: "A shared probes.successThreshold or terminationGracePeriodSeconds goes only to the probes Kubernetes accepts it on."
+    - kind: fixed
+      description: "ingress tls: {} turns TLS on, as documented."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
