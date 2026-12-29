@@ -1,0 +1,31 @@
+# ServiceAccount, RBAC and NetworkPolicy of a component under cronjobs/jobs.
+# want: kind: ServiceAccount metadata: name: backup-sa
+# want: eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/backup
+# want: automountServiceAccountToken: true
+# want: subjects: - kind: ServiceAccount name: backup-sa
+# want: serviceAccountName: backup-sa
+# want: kind: ServiceAccount metadata: name: migrate-sa
+# want: kind: NetworkPolicy metadata: name: backup
+global:
+  image: ghcr.io/example/app:1.0.0
+render:
+  - [chart.serviceaccount, backup]
+  - [chart.rbac, backup]
+  - [chart.networkpolicy, backup]
+  - [chart.cronjob, backup]
+  - [chart.serviceaccount, migrate]
+cronjobs:
+  backup:
+    schedule: "0 3 * * *"
+    serviceAccount:
+      name: backup-sa
+      automount: true
+      annotations:
+        eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/backup
+    rbac:
+      role:
+        rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }]
+    networkPolicy: { enabled: true }
+jobs:
+  migrate:
+    serviceAccount: { name: migrate-sa }

@@ -44,7 +44,7 @@ pass through.
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
-{{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
+{{- $componentValues := include "common.component.values" . | fromYaml }}
 {{- $np := $componentValues.networkPolicy | default dict }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 

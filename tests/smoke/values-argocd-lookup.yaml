@@ -1,3 +1,4 @@
+# error: requires a cluster lookup
 # MUST fail to render: secrets.define needs a cluster lookup, which ArgoCD's
 # repo-server cannot perform, so it would emit a fresh random on every render.
 name: argocd-lookup

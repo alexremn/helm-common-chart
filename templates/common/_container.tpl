@@ -488,6 +488,15 @@ securityContext:
   windowsOptions:
     {{- toYaml . | nindent 4 }}
   {{- end }}
+  {{- range $key := list "runAsUser" "runAsGroup" }}
+  {{- if not (kindIs "invalid" (index $secCtx $key)) }}
+  {{ $key }}: {{ include "common.toString" (index $secCtx $key) }}
+  {{- end }}
+  {{- end }}
+  {{- with $secCtx.appArmorProfile }}
+  appArmorProfile:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 {{- end -}}
 {{- end -}}
 

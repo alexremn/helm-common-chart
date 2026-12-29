@@ -1,3 +1,4 @@
+# error: extraPodConfig.containers collides
 # NEGATIVE: extraPodConfig.containers must be REJECTED. It would emit a second
 # `containers:` key as a sibling of the pod's own, and YAML last-key-wins would
 # silently drop the main application container. Consumers must use `sidecars:`.

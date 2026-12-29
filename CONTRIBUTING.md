@@ -20,9 +20,24 @@ The Makefile drives all checks.
 make lint           # helm lint on library + all smoke variants
 make render-smoke   # helm template every smoke variant to /tmp
 make golden-check   # diff renders against committed golden files (CI gate)
+make assert-smoke   # check the `# want:` / `# not:` lines of every fixture (CI gate)
 ```
 
-A normal pre-PR check is `make lint && make golden-check`.
+A normal pre-PR check is `make lint && make golden-check && make assert-smoke`.
+
+## Writing a fixture
+
+State the behaviour in the fixture itself, as comments. Any run of whitespace counts as one space, so one line can assert nested YAML:
+
+```yaml
+# want: imagePullSecrets: - name: regcred
+# not: - regcred
+# error: hpa.maxReplicas is required    (NEGATIVE_VARIANTS only, mandatory there)
+# k8s: 1.31.0                            (first version that has the fields; older ones skip it)
+render: [[chart.deployment, worker]]    # entrypoints to render, with the component
+```
+
+A golden shows that output changed; an assertion says which output is right.
 
 ## Golden workflow
 

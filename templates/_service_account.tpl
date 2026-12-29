@@ -17,7 +17,7 @@ Lowercase canonical alias (matches chart.service / chart.deployment casing).
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
-{{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
+{{- $componentValues := include "common.component.values" . | fromYaml }}
 {{- $saConfig := $componentValues.serviceAccount | default dict }}
 {{- $enabled := dig "enabled" true $saConfig }}
 {{- $create := dig "create" true $saConfig }}
@@ -39,7 +39,7 @@ metadata:
   {{- end }}
 automountServiceAccountToken: {{ dig "automount" false $saConfig }}
 {{- with $saConfig.imagePullSecrets }}
-imagePullSecrets: {{ toYaml . | nindent 2 }}
+imagePullSecrets: {{ include "common.imagePullSecrets.list" . | nindent 2 }}
 {{- end }}
 {{- with $saConfig.secrets }}
 secrets: {{ toYaml . | nindent 2 }}

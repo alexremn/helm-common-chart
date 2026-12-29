@@ -1,0 +1,8 @@
+# Pausing at 0 replicas is the usual reason to pause.
+# want: autoscaling.keda.sh/paused-replicas: "0"
+render: [[chart.scaledobject, worker]]
+worker:
+  scaling:
+    max: 3
+    pausedReplicaCount: 0
+    triggers: [{ type: cpu, value: 50 }]

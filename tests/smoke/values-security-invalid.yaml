@@ -1,3 +1,4 @@
+# error: /global/security': value must be one of
 # P3-1 negative test: an invalid global.security posture must be rejected.
 # NOT golden-locked (render is expected to FAIL); driven by the lint-negative
 # make target, never added to SMOKE_VARIANTS.

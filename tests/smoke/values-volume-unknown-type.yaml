@@ -1,3 +1,4 @@
+# error: has unknown type "configMap"
 # MUST fail to render: an unknown volume type rendered a volume without a
 # source, which Kubernetes turns into an emptyDir.
 name: volume-app

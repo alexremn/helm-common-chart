@@ -320,6 +320,25 @@ Usage:
 {{- end -}}
 
 {{/*
+A component's values as YAML, wherever the component is declared: top level,
+`cronjobs` or `jobs`, first hit wins (the order common.selectorLabels uses).
+For the resources a Job or CronJob needs next to itself: ServiceAccount, RBAC,
+NetworkPolicy.
+Usage: {{- $componentValues := include "common.component.values" . | fromYaml }}
+*/}}
+{{- define "common.component.values" -}}
+{{- $key := include "common.cmp.valuesKey" .cmp -}}
+{{- $found := dict -}}
+{{- range $holder := list .Values .Values.cronjobs .Values.jobs -}}
+{{- if and (not $found) (kindIs "map" $holder) -}}
+{{- $candidate := index $holder $key -}}
+{{- if kindIs "map" $candidate }}{{- $found = $candidate }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $found -}}
+{{- end -}}
+
+{{/*
 Resolve the ServiceAccount name for a component.
 
 Single source of truth for both the pod side (`spec.serviceAccountName`)

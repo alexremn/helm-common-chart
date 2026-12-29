@@ -1,3 +1,4 @@
+# error: set targetRefs or targetSelectors
 # NEGATIVE: a policy without targetRefs/targetSelectors on a component that
 # renders no HTTPRoute has nothing to default to and must be rejected, instead
 # of rendering a policy the API server refuses.

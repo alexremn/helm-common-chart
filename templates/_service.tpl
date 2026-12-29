@@ -9,8 +9,9 @@ This template renders a standard Kubernetes Service with common configuration.
 Render the `spec.ports` list of a Service.
 
 `mode` controls which optional fields are emitted:
-- "full"     — main Service: appProtocol, nodePort when type=NodePort.
-- "simple"   — extraServices / headless: name/port/targetPort/protocol only.
+- "full"     — main Service: appProtocol.
+- "simple"   — extraServices / headless: no appProtocol.
+A NodePort `serviceConfig` adds its nodePorts in either mode.
 
 Usage:
   {{ include "chart.service.ports" (dict "ports" $ports "serviceConfig" $serviceConfig "mode" "full") }}
@@ -44,11 +45,59 @@ Usage:
       {{- if $appProtocol }}
       appProtocol: {{ $appProtocol | quote }}
       {{- end }}
-      {{- if and (eq $mode "full") (eq (default "" $serviceConfig.type) "NodePort") $serviceConfig.nodePorts (hasKey $serviceConfig.nodePorts $name) }}
+      {{- if and (eq (default "" $serviceConfig.type) "NodePort") $serviceConfig.nodePorts (hasKey $serviceConfig.nodePorts $name) }}
       nodePort: {{ index $serviceConfig.nodePorts $name }}
       {{- end }}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Optional spec fields of the main Service and of each extraServices entry that
+precede `ports`.
+Usage: {{- include "chart.service.options" $serviceConfig }}
+*/}}
+{{- define "chart.service.options" }}
+  {{- with .clusterIP }}
+  clusterIP: {{ . }}
+  {{- end }}
+  {{- with .sessionAffinity }}
+  sessionAffinity: {{ . }}
+  {{- end }}
+  {{- with .sessionAffinityConfig }}
+  sessionAffinityConfig: {{ toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .internalTrafficPolicy }}
+  internalTrafficPolicy: {{ . }}
+  {{- end }}
+  {{- with .externalTrafficPolicy }}
+  externalTrafficPolicy: {{ . }}
+  {{- end }}
+  {{- with .ipFamilyPolicy }}
+  ipFamilyPolicy: {{ . }}
+  {{- end }}
+  {{- with .ipFamilies }}
+  ipFamilies: {{ toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .publishNotReadyAddresses }}
+  publishNotReadyAddresses: {{ . }}
+  {{- end }}
+{{- end }}
+
+{{/*
+Optional spec fields that follow `selector`: who can reach the Service from outside.
+Usage: {{- include "chart.service.exposure" $serviceConfig }}
+*/}}
+{{- define "chart.service.exposure" }}
+  {{- with .externalIPs }}
+  externalIPs: {{ toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .loadBalancerIP }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
+  {{- with .loadBalancerSourceRanges }}
+  loadBalancerSourceRanges: {{ toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
 
 {{- define "chart.service" }}
 ---
@@ -77,43 +126,12 @@ metadata:
   {{- end }}
 spec:
   type: {{ dig "type" "ClusterIP" $serviceConfig }}
-  {{- with $serviceConfig.clusterIP }}
-  clusterIP: {{ . }}
-  {{- end }}
-  {{- with $serviceConfig.sessionAffinity }}
-  sessionAffinity: {{ . }}
-  {{- end }}
-  {{- with $serviceConfig.sessionAffinityConfig }}
-  sessionAffinityConfig: {{ toYaml . | nindent 4 }}
-  {{- end }}
-  {{- with $serviceConfig.internalTrafficPolicy }}
-  internalTrafficPolicy: {{ . }}
-  {{- end }}
-  {{- with $serviceConfig.externalTrafficPolicy }}
-  externalTrafficPolicy: {{ . }}
-  {{- end }}
-  {{- with $serviceConfig.ipFamilyPolicy }}
-  ipFamilyPolicy: {{ . }}
-  {{- end }}
-  {{- with $serviceConfig.ipFamilies }}
-  ipFamilies: {{ toYaml . | nindent 4 }}
-  {{- end }}
-  {{- with $serviceConfig.publishNotReadyAddresses }}
-  publishNotReadyAddresses: {{ . }}
-  {{- end }}
+  {{- include "chart.service.options" $serviceConfig }}
   ports:
   {{- include "chart.service.ports" (dict "ports" $ports "serviceConfig" $serviceConfig "mode" "full") }}
   selector:
     {{- include "common.labels.matchLabels" $labelCtx | nindent 4 }}
-  {{- with $serviceConfig.externalIPs }}
-  externalIPs: {{ toYaml . | nindent 4 }}
-  {{- end }}
-  {{- with $serviceConfig.loadBalancerIP }}
-  loadBalancerIP: {{ . }}
-  {{- end }}
-  {{- with $serviceConfig.loadBalancerSourceRanges }}
-  loadBalancerSourceRanges: {{ toYaml . | nindent 4 }}
-  {{- end }}
+  {{- include "chart.service.exposure" $serviceConfig }}
 
 {{- /* Sibling Service objects via service.extraServices: { name -> overrides }. */ -}}
 {{- range $extraName, $extra := dig "extraServices" dict $serviceConfig }}
@@ -131,14 +149,17 @@ metadata:
   {{- end }}
 spec:
   type: {{ dig "type" "ClusterIP" $extra }}
-  {{- with $extra.clusterIP }}
-  clusterIP: {{ . }}
+  {{- /* Kubernetes rejects these on a ClusterIP Service, and this chart used to ignore them. */ -}}
+  {{- if eq (dig "type" "ClusterIP" $extra) "ClusterIP" }}
+  {{- $extra = omit $extra "externalTrafficPolicy" "loadBalancerIP" "loadBalancerSourceRanges" }}
   {{- end }}
+  {{- include "chart.service.options" $extra }}
   ports:
   {{- $extraPorts := $extra.ports | default $ports }}
-  {{- include "chart.service.ports" (dict "ports" $extraPorts "mode" "simple") }}
+  {{- include "chart.service.ports" (dict "ports" $extraPorts "serviceConfig" $extra "mode" "simple") }}
   selector:
     {{- include "common.labels.matchLabels" $labelCtx | nindent 4 }}
+  {{- include "chart.service.exposure" $extra }}
 {{- end }}
 {{ end }}
 {{- end }}

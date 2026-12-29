@@ -4,12 +4,13 @@ HELM ?= helm
 SMOKE_DIR ?= tests/smoke
 GOLDEN_DIR ?= tests/golden
 
-.PHONY: lint lint-library lint-smoke lint-negative render-smoke golden-update golden-check lint-consumer \
+.PHONY: lint lint-library lint-smoke lint-negative render-smoke golden-update golden-check assert-smoke lint-consumer \
         validate validate-kubeconform validate-kube-linter determinism-check
 
 # Phase C1 — validation tooling.
 KUBECONFORM_VERSION ?= v0.7.0
 KUBE_LINTER_VERSION ?= v0.8.3
+KUBECONFORM_CACHE ?= /tmp/kubeconform-cache
 K8S_VERSIONS ?= 1.24.0 1.28.0 1.31.0 1.33.0 1.36.0
 
 lint: lint-library lint-smoke lint-negative
@@ -69,7 +70,11 @@ SMOKE_VARIANTS := generic werf-legacy image-resolution features profile-generic 
                   affinity-selector-labels affinity-helpers networkpolicy-ports \
                   podmonitor-options monitor-release-override statefulset-options \
                   env-list image-empty-tag cronjob-long-name \
-                  helpers
+                  helpers \
+                  pull-secrets-strings securitycontext-fields extra-services-options job-identity \
+                  config-dict-layers config-env-unlisted keda-paused-zero configs-indented-file \
+                  label-numeric extsecret-empty-data config-dict-verbatim job-identity-scalar-holder \
+                  extsecret-generated-only
 
 # Lint the smoke chart and render every value set. Used by CI.
 lint-smoke:
@@ -124,19 +129,31 @@ golden-check: render-smoke
 	done; \
 	exit $$rc
 
+# Check the `# want:` / `# not:` lines of every fixture against its render.
+assert-smoke: render-smoke
+	@rc=0; \
+	for variant in $(SMOKE_VARIANTS); do \
+	  tests/assert.sh $(SMOKE_DIR)/values-$$variant.yaml /tmp/common-smoke-$$variant.out || rc=1; \
+	done; \
+	exit $$rc
+
 # Negative render checks — these fixtures MUST fail (invalid input rejected).
 # Not part of SMOKE_VARIANTS (would break render-smoke / golden-check).
-NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero persistence-nameless-size env-list-nameless networkpolicy-port-unresolved volume-unknown-type
+NEGATIVE_VARIANTS := security-invalid affinity-scalar hpa-badkind extrapodconfig-containers hpa-no-maxreplicas deploytool-invalid argocd-lookup config-define-badtype configmap-nil-value dbpool-missing-input dbpool-bad-cpu agentgatewaypolicy-no-target env-nil-value secret-nil-value strategy-both-zero persistence-nameless-size env-list-nameless networkpolicy-port-unresolved volume-unknown-type extsecret-no-properties
 
 lint-negative:
 	( cd $(SMOKE_DIR) && \
 	trap 'rm -f Chart.lock charts/common-*.tgz; rmdir charts 2>/dev/null || true' EXIT && \
 	$(HELM) dependency build --skip-refresh >/tmp/common-smoke-deps.log && \
 	for variant in $(NEGATIVE_VARIANTS); do \
-	  if $(HELM) template smoke . -f values-$$variant.yaml >/dev/null 2>&1; then \
+	  if $(HELM) template smoke . -f values-$$variant.yaml >/tmp/common-negative-$$variant.err 2>&1; then \
 	    echo "FAIL: $$variant rendered successfully but was expected to be rejected." >&2; \
 	    exit 1; \
+	  elif ! grep -q '^# error: ' values-$$variant.yaml; then \
+	    echo "FAIL: $$variant has no '# error:' line naming the expected failure." >&2; \
+	    exit 1; \
 	  else \
+	    ../assert.sh values-$$variant.yaml /tmp/common-negative-$$variant.err || exit 1; \
 	    echo "OK: $$variant correctly rejected."; \
 	  fi; \
 	done )
@@ -160,10 +177,14 @@ validate: render-smoke validate-kubeconform validate-kube-linter
 # kubeconform schema validation against multiple k8s versions.
 # Files are fed via stdin because kubeconform only auto-detects .yaml/.json extensions.
 validate-kubeconform:
-	@set -e; \
+	@set -e; mkdir -p $(KUBECONFORM_CACHE); \
 	for variant in $(SMOKE_VARIANTS); do \
+	  min="$$(sed -n 's/^# k8s: //p' $(SMOKE_DIR)/values-$$variant.yaml)"; \
 	  for ver in $(K8S_VERSIONS); do \
-	    kubeconform -strict -ignore-missing-schemas -summary -verbose \
+	    if [ -n "$$min" ] && [ "$$(printf '%s\n' "$$min" "$$ver" | sort -V | head -n1)" != "$$min" ]; then \
+	      echo "SKIP kubeconform: $$variant @ k8s $$ver (needs $$min)"; continue; \
+	    fi; \
+	    kubeconform -strict -cache $(KUBECONFORM_CACHE) -ignore-missing-schemas -summary -verbose \
 	      -schema-location default \
 	      -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/6e41066928e40c53fca051e347546547ec96bb43/{{ .Group }}/{{ .ResourceKind }}_{{ .ResourceAPIVersion }}.json' \
 	      -kubernetes-version $$ver \

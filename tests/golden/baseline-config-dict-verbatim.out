@@ -1,0 +1,20 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: common-smoke
+    app.kubernetes.io/component: worker
+    helm.sh/environment: "qa"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+data:
+  FROM_COMMON: "1"
+  LOG_LEVEL: info
+  PORT: "5000000"
+  "on": "kept"
+  OWN: "x"

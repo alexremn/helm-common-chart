@@ -26,14 +26,14 @@
 {{ include "chart.service.headless" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "stateful") }}
 {{ include "chart.pvc" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "stateful") }}
 {{- end }}
-{{- if and (hasKey .Values "jobs") (hasKey (index .Values "jobs") "run_task") }}
+{{- if and (kindIs "map" .Values.jobs) (hasKey (index .Values "jobs") "run_task") }}
 {{ include "chart.job" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "run_task") }}
 {{- end }}
-{{- if and (hasKey .Values "cronjobs") (hasKey (index .Values "cronjobs") "sync_task") }}
+{{- if and (kindIs "map" .Values.cronjobs) (hasKey (index .Values "cronjobs") "sync_task") }}
 {{ include "chart.cronjob" (dict "Values" .Values "Release" .Release "Chart" .Chart "cmp" "sync_task") }}
 {{- end }}
 {{- /* CronJob history limits: explicit 0 vs unset vs null (values-cronjob-history-zero.yaml). */ -}}
-{{- if and (hasKey .Values "cronjobs") (hasKey (index .Values "cronjobs") "history_zero") }}
+{{- if and (kindIs "map" .Values.cronjobs) (hasKey (index .Values "cronjobs") "history_zero") }}
 {{- range $cmp := list "history-zero" "history-unset" "history-null" "history-custom" "history-quoted-zero" }}
 {{ include "chart.cronjob" (dict "Values" $.Values "Release" $.Release "Chart" $.Chart "cmp" $cmp) }}
 {{- end }}
@@ -226,4 +226,17 @@ metadata:
   name: dbpool-bad-cpu
 data:
   POOL: {{ include "common.dbPool" (dict "cpu" "500 m" "threads" 8) | quote }}
+{{- end }}
+{{- /* `render: [[<entrypoint>, <component>], ...]`: a fixture names what it renders. */ -}}
+{{- range $call := .Values.render }}
+{{ include (index $call 0) (dict "Values" $.Values "Release" $.Release "Chart" $.Chart "Files" $.Files "cmp" (index $call 1)) }}
+{{- end }}
+{{- with .Values.versionProbe }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: version-probe
+  labels:
+    {{- include "common.labels" (dict "cmp" "web" "release" "1234" "version" . "Values" $.Values) | nindent 4 }}
 {{- end }}

@@ -1,0 +1,7 @@
+# A file whose first line is indented, with a blank line in it.
+# want: indented: first
+# want: second: line
+render: [[chart.configmap, web]]
+configs:
+  files:
+    fromFiles: [files/indented.txt]

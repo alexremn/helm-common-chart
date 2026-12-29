@@ -80,6 +80,18 @@ metadata:
   {{- end }}
 {{- end -}}
 
+{{/*
+The config.dict.<env> template of the consumer's chart, or nothing.
+
+`include` fails on a template that does not exist and Helm cannot test for one,
+so this goes through `tpl` with an empty define of the same name: Go keeps a
+template that already has a body, and an environment without one adds nothing.
+*/}}
+{{- define "config.dict.environment" -}}
+{{- $name := printf "config.dict.%s" .env -}}
+{{- tpl (printf "{{ define %q }}{{ end }}{{ include %q . }}" $name $name) .root -}}
+{{- end -}}
+
 {{- define "chart.configmap" }}
 {{- $svc := include "common.appName" . | trim }}
 {{- $cmp := include "common.componentName" . | trim }}
@@ -109,7 +121,8 @@ data:
 {{- end }}
 {{- range $glob := $val.fromFiles | default list }}
 {{- range $path, $content := $.Files.Glob $glob }}
-  {{ base $path }}: |
+  {{- /* YAML takes the indentation from the first line, so when that one is indented it has to be stated. */}}
+  {{ base $path }}: |{{ if regexMatch "^\\n* " (toString $content) }}2{{ end }}
     {{- $content | toString | nindent 4 }}
 {{- end }}
 {{- end }}
@@ -126,14 +139,8 @@ binaryData:
 {{- include "chart._configmap.header" (dict "name" $cmp "labelCtx" $labelCtx "env" $env "annotations" (dig "configmap" "annotations" dict $componentValue) "Values" .Values) }}
 data:
 {{- $commonConfig := include "config.dict.common" . | default "" | trim }}
-{{- if ne $commonConfig "" }}
-  {{ $commonConfig | nindent 2 }}
-{{- end }}
-{{- $envSpecificTemplate := printf "config.dict.%s" $env }}
-{{- $envConfig := include $envSpecificTemplate . | default "" | trim }}
-{{- if ne $envConfig "" }}
-  {{ $envConfig | nindent 2 }}
-{{- end }}
+{{- $envConfig := include "config.dict.environment" (dict "root" . "env" $env) | trim }}
+{{- $own := dict }}
 {{- if and (hasKey $componentValue "configmap") (hasKey $componentValue.configmap "data") }}
   {{- /* F2: scope tpl context to Values/Release/Chart + componentValues
          instead of leaking the full chart root via `$`. */ -}}
@@ -143,8 +150,35 @@ data:
   {{- if kindIs "invalid" $value }}
   {{- fail (printf "%s.configmap.data.%s is null: a ConfigMap value must be a string, and an unset one would ship to every pod as the literal \"<nil>\"" $cmp $key) }}
   {{- end }}
-  {{ $key }}: {{ if $tplEnabled }}{{ tpl (include "common.toString" $value) $tplCtx | quote }}{{ else }}{{ include "common.toString" $value | quote }}{{ end }}
+  {{- $value = include "common.toString" $value }}
+  {{- if $tplEnabled }}{{ $value = tpl $value $tplCtx }}{{- end }}
+  {{- $_ := set $own $key $value }}
   {{- end }}
+{{- end }}
+{{- /* Three layers, the later one wins. They are merged only when a key repeats:
+       otherwise the text goes out as written, which keeps the config checksum
+       (and so the pods) still. fromYaml reports a parse error as an `Error` key;
+       that text also goes out as written, for Helm to reject. */ -}}
+{{- $merged := dict }}
+{{- $repeated := false }}
+{{- range $layer := list (fromYaml $commonConfig) (fromYaml $envConfig) $own }}
+  {{- range $key, $value := $layer }}
+  {{- if hasKey $merged $key }}{{ $repeated = true }}{{- end }}
+  {{- $_ := set $merged $key $value }}
+  {{- end }}
+{{- end }}
+{{- if and $repeated (not (hasKey $merged "Error")) }}
+  {{- toYaml $merged | nindent 2 }}
+{{- else }}
+{{- if ne $commonConfig "" }}
+  {{ $commonConfig | nindent 2 }}
+{{- end }}
+{{- if ne $envConfig "" }}
+  {{ $envConfig | nindent 2 }}
+{{- end }}
+{{- range $key, $value := $own }}
+  {{ $key }}: {{ $value | quote }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

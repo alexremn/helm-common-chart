@@ -1,3 +1,4 @@
+# error: entry has no container port number
 # MUST fail to render: the named port has no container port number, and an
 # empty port in a NetworkPolicy allows every port.
 name: np-app

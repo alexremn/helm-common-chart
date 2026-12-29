@@ -256,13 +256,14 @@ Usage: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "pr
 
 {{- /* Chart-emitted labels, built as ordered pairs rather than a map: a map
        would render through toYaml in alphabetical order and churn the
-       committed render of every consumer in the fleet. */ -}}
+       committed render of every consumer in the fleet. `toYaml` on a single
+       string quotes it only when it would read as another type ("1234"). */ -}}
 {{- $pairs := list -}}
 {{- with .Chart }}{{- $pairs = append $pairs (list "helm.sh/chart" (printf "%s-%s" .Name (.Version | replace "+" "_"))) }}{{- end -}}
-{{- $pairs = append $pairs (list "app.kubernetes.io/name" $svc) -}}
-{{- if $cmp }}{{- $pairs = append $pairs (list "app.kubernetes.io/component" $cmp) }}{{- end -}}
+{{- $pairs = append $pairs (list "app.kubernetes.io/name" (toYaml $svc)) -}}
+{{- if $cmp }}{{- $pairs = append $pairs (list "app.kubernetes.io/component" (toYaml $cmp)) }}{{- end -}}
 {{- if and $env $emitEnv }}{{- $pairs = append $pairs (list "helm.sh/environment" ($env | quote)) }}{{- end -}}
-{{- if $instance }}{{- $pairs = append $pairs (list "app.kubernetes.io/instance" $instance) }}{{- end -}}
+{{- if $instance }}{{- $pairs = append $pairs (list "app.kubernetes.io/instance" (toYaml $instance)) }}{{- end -}}
 {{- /* Under ArgoCD there is no Helm release behind the manifest — no release
        Secret, no `helm history`, no `helm rollback` — so claiming Helm here
        misleads operators and cleanup tooling. Consumers who need the label
@@ -270,7 +271,7 @@ Usage: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "pr
 {{- $service := "Helm" -}}
 {{- with .Release }}{{- $service = .Service | default "Helm" }}{{- end -}}
 {{- $pairs = append $pairs (list "app.kubernetes.io/managed-by" (ternary "argocd" $service (eq (include "common.deployTool" .) "argocd"))) -}}
-{{- with $version }}{{- $pairs = append $pairs (list "app.kubernetes.io/version" (. | quote)) }}{{- end -}}
+{{- with $version }}{{- $pairs = append $pairs (list "app.kubernetes.io/version" (toString . | replace "+" "_" | quote)) }}{{- end -}}
 
 {{- $lines := list -}}
 {{- $claimed := list -}}
@@ -325,8 +326,8 @@ Usage: {{ include "common.labels.matchLabels" (dict "svc" "my-service" "cmp" "we
        supplied that key, and a duplicate mapping key makes every strict
        decoder reject the manifest. Overriding in place is also what makes a
        component-specific component label possible at all. */ -}}
-{{- $pairs := list (list "app.kubernetes.io/name" $svc) -}}
-{{- if $cmp }}{{- $pairs = append $pairs (list "app.kubernetes.io/component" $cmp) }}{{- end -}}
+{{- $pairs := list (list "app.kubernetes.io/name" (toYaml $svc)) -}}
+{{- if $cmp }}{{- $pairs = append $pairs (list "app.kubernetes.io/component" (toYaml $cmp)) }}{{- end -}}
 {{- /* ArgoCD rewrites app.kubernetes.io/instance in metadata and pod-template
        labels but never in spec.selector, so when the ArgoCD instance name and
        the Helm release name diverge the selector stops matching. Opting out is
@@ -334,9 +335,9 @@ Usage: {{ include "common.labels.matchLabels" (dict "svc" "my-service" "cmp" "we
        live workload requires delete/recreate. Supply global.selectorLabels or
        <cmp>.selectorLabels as a replacement discriminator when you do. */ -}}
 {{- $instanceInSelector := dig "global" "compat" "instanceInSelector" true $values -}}
-{{- if and $instance $instanceInSelector }}{{- $pairs = append $pairs (list "app.kubernetes.io/instance" $instance) }}{{- end -}}
+{{- if and $instance $instanceInSelector }}{{- $pairs = append $pairs (list "app.kubernetes.io/instance" (toYaml $instance)) }}{{- end -}}
 {{- if $legacy -}}
-{{- with .version }}{{- $pairs = append $pairs (list "app.kubernetes.io/version" (. | quote)) }}{{- end -}}
+{{- with .version }}{{- $pairs = append $pairs (list "app.kubernetes.io/version" (toString . | replace "+" "_" | quote)) }}{{- end -}}
 {{- range $k, $v := (default dict .extraLabels) }}{{- $pairs = append $pairs (list $k $v) }}{{- end -}}
 {{- end -}}
 

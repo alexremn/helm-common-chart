@@ -51,6 +51,9 @@ jobs:
       - name: Golden render check
         run: make golden-check
 
+      - name: Fixture assertions
+        run: make assert-smoke
+
       - name: Determinism check
         run: make determinism-check
 

@@ -1,0 +1,12 @@
+# An environment without a config.dict.<env> template, where ArgoCD turns the
+# config checksum on for every Deployment.
+# want: checksum/config:
+# want: data: A: "1"
+global:
+  env: qa
+  deployTool: argocd
+  image: ghcr.io/example/app:1.0.0
+render: [[chart.deployment, worker], [chart.configmap, worker]]
+worker:
+  probes: false
+  configmap: { data: { A: 1 } }

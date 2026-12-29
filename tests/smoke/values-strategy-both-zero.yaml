@@ -1,3 +1,4 @@
+# error: maxUnavailable and maxSurge are both 0
 # MUST fail to render: Kubernetes rejects maxUnavailable 0 with maxSurge 0. Here
 # a component 0 meets a chart-wide 0.
 name: strategy-app

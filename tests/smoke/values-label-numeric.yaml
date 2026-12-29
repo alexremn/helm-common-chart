@@ -1,0 +1,12 @@
+# Label values must be strings: a release named 1234 (a pull request preview), a
+# numeric application name, a version with "+".
+# want: app.kubernetes.io/instance: "1234"
+# want: app.kubernetes.io/name: "2024"
+# want: app.kubernetes.io/version: "1.0.0_build.5"
+global:
+  name: "2024"
+  image: ghcr.io/example/app:1.0.0
+render: [[chart.deployment, worker]]
+versionProbe: 1.0.0+build.5
+worker:
+  probes: false
