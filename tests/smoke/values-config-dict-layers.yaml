@@ -1,8 +1,13 @@
 # config.dict.common < config.dict.<env> < configmap.data, each key once.
-# want: data: FROM_COMMON: "1" FROM_ENV: "yes" LOG_LEVEL: debug PORT: "5000000" "on": kept
+# A block value keeps its last newline, and a key named Error is an ordinary key.
+# want: data: Error: none FROM_COMMON: "1" FROM_ENV: "yes" LOG_LEVEL: debug MOTD: | hello PORT: "5000000" "on": kept
 # not: LOG_LEVEL: info
 # not: LOG_LEVEL: warn
 dictProbe: true
+dictExtra: |
+  Error: none
+  MOTD: |
+    hello
 global:
   env: preprod
 render: [[chart.configmap, worker]]

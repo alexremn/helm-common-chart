@@ -157,17 +157,20 @@ data:
 {{- end }}
 {{- /* Three layers, the later one wins. They are merged only when a key repeats:
        otherwise the text goes out as written, which keeps the config checksum
-       (and so the pods) still. fromYaml reports a parse error as an `Error` key;
-       that text also goes out as written, for Helm to reject. */ -}}
+       (and so the pods) still. Text that fromYaml rejects, or reads only up to a
+       `---`, also goes out as written, for Helm to reject. The newline is what
+       `trim` took from a trailing block value. */ -}}
 {{- $merged := dict }}
 {{- $repeated := false }}
-{{- range $layer := list (fromYaml $commonConfig) (fromYaml $envConfig) $own }}
+{{- $invalid := regexMatch "(?m)^---" (printf "%s\n%s" $commonConfig $envConfig) }}
+{{- range $layer := list (fromYaml (printf "%s\n" $commonConfig)) (fromYaml (printf "%s\n" $envConfig)) $own }}
+  {{- if regexMatch "^error (converting|unmarshaling) " (toString $layer.Error) }}{{ $invalid = true }}{{- end }}
   {{- range $key, $value := $layer }}
   {{- if hasKey $merged $key }}{{ $repeated = true }}{{- end }}
   {{- $_ := set $merged $key $value }}
   {{- end }}
 {{- end }}
-{{- if and $repeated (not (hasKey $merged "Error")) }}
+{{- if and $repeated (not $invalid) }}
   {{- toYaml $merged | nindent 2 }}
 {{- else }}
 {{- if ne $commonConfig "" }}

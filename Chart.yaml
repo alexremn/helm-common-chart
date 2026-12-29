@@ -42,9 +42,9 @@ annotations:
     - kind: fixed
       description: "scaling.pausedReplicaCount 0 pauses the workload at 0 replicas. It was ignored, so check for a leftover 0 before upgrading: it now stops the workload."
     - kind: fixed
-      description: "A key in config.dict.common, config.dict.<env> and configmap.data is emitted once, the later one wins."
+      description: "A key in config.dict.common, config.dict.<env> and configmap.data is emitted once, the later one wins. If yours repeat a key, the ConfigMap text changes, so with checksum/config on (the default under argocd) the pods roll once on upgrade."
     - kind: fixed
-      description: "configs.<name>.fromFiles accepts a file whose first line is indented."
+      description: "configs.<name>.fromFiles keeps the indentation of a file whose first line is indented. It was stripped, or failed the render."
     - kind: fixed
       description: "Label values that read as numbers are quoted, and \"+\" in a version label becomes \"_\"."
     - kind: changed

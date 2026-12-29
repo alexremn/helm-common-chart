@@ -9,6 +9,7 @@ FROM_COMMON: "1"
 LOG_LEVEL: info
 PORT: "5000000"
 "on": "kept"
+{{- with .Values.dictExtra }}{{ . | nindent 0 }}{{- end }}
 {{- end }}
 {{- end }}
 {{- define "config.dict.preprod" }}

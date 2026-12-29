@@ -13,8 +13,11 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/version: "7.8.9"
 data:
+  Error: none
   FROM_COMMON: "1"
   FROM_ENV: "yes"
   LOG_LEVEL: debug
+  MOTD: |
+    hello
   PORT: "5000000"
   "on": kept

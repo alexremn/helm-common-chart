@@ -1,0 +1,10 @@
+# A second YAML document in a config dict is rejected, not dropped, when a key repeats.
+# error: YAML parse error
+dictProbe: true
+dictExtra: |
+  ---
+  DROPPED: "1"
+global:
+  env: preprod
+render: [[chart.configmap, worker]]
+worker: {}
