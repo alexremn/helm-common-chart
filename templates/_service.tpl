@@ -148,9 +148,10 @@ metadata:
     {{- $extraAnn | nindent 4 }}
   {{- end }}
 spec:
-  type: {{ dig "type" "ClusterIP" $extra }}
+  {{- $type := $extra.type | default "ClusterIP" }}
+  type: {{ $type }}
   {{- /* Kubernetes rejects these on a ClusterIP Service, and this chart used to ignore them. */ -}}
-  {{- if eq (dig "type" "ClusterIP" $extra) "ClusterIP" }}
+  {{- if eq $type "ClusterIP" }}
   {{- $extra = omit $extra "externalTrafficPolicy" "loadBalancerIP" "loadBalancerSourceRanges" }}
   {{- end }}
   {{- include "chart.service.options" $extra }}

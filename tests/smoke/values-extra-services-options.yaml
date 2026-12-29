@@ -3,8 +3,11 @@
 # want: externalTrafficPolicy: Local ports:
 # want: loadBalancerSourceRanges: - 10.0.0.0/8
 # want: nodePort: 30080
+# not: 10.1.0.0/8
 # want: name: web-internal labels:
 # want: type: ClusterIP sessionAffinity: ClientIP ports:
+# want: name: web-untyped labels:
+# want: type: ClusterIP sessionAffinity: None ports:
 global:
   image: ghcr.io/example/app:1.0.0
 web:
@@ -20,6 +23,10 @@ web:
         sessionAffinity: ClientIP
         externalTrafficPolicy: Local
         loadBalancerSourceRanges: [10.0.0.0/8]
+      untyped:
+        type: ""
+        sessionAffinity: None
+        loadBalancerSourceRanges: [10.1.0.0/8]
       node:
         type: NodePort
         nodePorts: { http: 30080 }
