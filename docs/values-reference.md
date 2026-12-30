@@ -611,7 +611,9 @@ runtime profile — any profile can run with any posture. Selected chart-wide vi
 Both postures are overridable per-scope by `global.securityContext.<scope>` and
 `<cmp>.securityContext.<scope>` (layered after the posture, last wins). An empty
 `capabilities:` or `capabilities.drop:` keeps what it inherits, `add` included (2.11.2);
-`drop: []` or `add: []` clears a list on purpose.
+`drop: []` or `add: []` clears a list on purpose. An empty `allowPrivilegeEscalation:`
+keeps what it inherits as well (2.11.3). Kubernetes rejects `privileged: true` next to
+`allowPrivilegeEscalation: false`, so a privileged container has to set it to `true`.
 
 Allowed values: `minimal`, `generic`. Invalid values fail loudly at render time.
 

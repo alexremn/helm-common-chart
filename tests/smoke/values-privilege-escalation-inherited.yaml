@@ -1,0 +1,20 @@
+# An empty `allowPrivilegeEscalation:` keeps an inherited `true` too: it is
+# unset, not forced to false.
+# want: securityContext: allowPrivilegeEscalation: true capabilities:
+# want: name: mapped image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: true
+# want: name: listed image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: true
+# not: allowPrivilegeEscalation: false
+# not: allowPrivilegeEscalation: null
+# not: allowPrivilegeEscalation: capabilities:
+global:
+  image: ghcr.io/example/app:1.0.0
+  securityContext: { container: { allowPrivilegeEscalation: true } }
+render: [[chart.deployment, api]]
+api:
+  ports: { http: 8080 }
+  annotations: { ignore-check.kube-linter.io/privilege-escalation-container: the case under test }
+  securityContext: { container: { allowPrivilegeEscalation: } }
+  sidecars:
+    mapped: { image: ghcr.io/example/proxy:1.0.0, securityContext: { allowPrivilegeEscalation: } }
+  initContainers:
+    - { name: listed, image: ghcr.io/example/proxy:1.0.0, securityContext: { allowPrivilegeEscalation: } }

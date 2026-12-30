@@ -80,7 +80,7 @@ SMOKE_VARIANTS := generic werf-legacy image-resolution features profile-generic 
                   probes-phases probes-shared-fields enabled-false ingress-tls-empty-map \
                   volumes-native compat-3-0 image-merge job-hooks-helm \
                   service-traffic-distribution topology-spread-selector scaledjob all \
-                  all-configs null-keys null-keys-entrypoints capabilities-null all-config-dict all-same-name all-persistence-mixed sidecar-capabilities sidecar-drop-list disabled-entrypoints httproute-default-port httproute-rule-fields
+                  all-configs null-keys null-keys-entrypoints capabilities-null privilege-escalation-null privilege-escalation-inherited all-config-dict all-same-name all-persistence-mixed sidecar-capabilities sidecar-drop-list disabled-entrypoints httproute-default-port httproute-rule-fields
 
 # Lint the smoke chart and render every value set. Used by CI.
 lint-smoke:

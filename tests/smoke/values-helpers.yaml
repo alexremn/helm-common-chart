@@ -4,6 +4,8 @@ environment: dev
 # Exercises config.define type=value, secrets.define generate=false and
 # common.dbPool (all 2.8.0). Rendered under werf/generic only: the lookups
 # refuse to run under deployTool=argocd, so determinism-check skips it.
-# An empty drop next to an add keeps the inherited one, as in the wrapped call.
+# An empty drop next to an add, and an empty allowPrivilegeEscalation, keep the
+# inherited values, as in the wrapped call.
+# want: CONTAINER_SECURITY: "\nsecurityContext:\n  allowPrivilegeEscalation: false\n
 # want: add:\n    - NET_BIND_SERVICE\n    drop:\n    - ALL
 helperProbe: true

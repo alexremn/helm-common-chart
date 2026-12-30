@@ -1,0 +1,32 @@
+# An empty `allowPrivilegeEscalation:` keeps the inherited value, wherever it is
+# set, and so does the "" that `--set key=` passes. `true` is how a container asks for it.
+# want: name: api image: ghcr.io/example/app:1.0.0 imagePullPolicy: "IfNotPresent" securityContext: allowPrivilegeEscalation: false
+# want: name: edge image: ghcr.io/example/app:1.0.0 imagePullPolicy: "IfNotPresent" securityContext: allowPrivilegeEscalation: false
+# want: name: blank image: ghcr.io/example/app:1.0.0 imagePullPolicy: "IfNotPresent" securityContext: allowPrivilegeEscalation: false
+# want: name: mapped image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false
+# want: name: inherits image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false
+# want: name: listed image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false
+# want: securityContext: allowPrivilegeEscalation: true capabilities:
+# not: allowPrivilegeEscalation: null
+# not: allowPrivilegeEscalation: capabilities:
+global:
+  image: ghcr.io/example/app:1.0.0
+  securityContext: { container: { allowPrivilegeEscalation: } }
+render: [[chart.deployment, api], [chart.deployment, edge], [chart.deployment, blank], [chart.deployment, worker]]
+api:
+  probes: false
+  securityContext: { container: { allowPrivilegeEscalation: } }
+  sidecars:
+    mapped: { image: ghcr.io/example/proxy:1.0.0, securityContext: { allowPrivilegeEscalation: } }
+    inherits: { image: ghcr.io/example/proxy:1.0.0 }
+  initContainers:
+    - { name: listed, image: ghcr.io/example/proxy:1.0.0, securityContext: { allowPrivilegeEscalation: } }
+edge:
+  probes: false
+blank:
+  probes: false
+  securityContext: { container: { allowPrivilegeEscalation: "" } }
+worker:
+  ports: { http: 8080 }
+  annotations: { ignore-check.kube-linter.io/privilege-escalation-container: the case under test }
+  securityContext: { container: { allowPrivilegeEscalation: true } }

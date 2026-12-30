@@ -202,7 +202,7 @@ data:
   LABELS: {{ include "common.labels" (dict "svc" "my-service" "cmp" "web" "env" "prod" "Values" .Values) | quote }}
   LIFECYCLE: {{ include "common.annotations.lifecycle" (dict "timeout" "5m") | quote }}
   POD_SECURITY: {{ include "common.pod.securityContext" (dict "runAsUser" 1000) | quote }}
-  CONTAINER_SECURITY: {{ include "common.container.securityContext" (dict "capabilities" (dict "add" (list "NET_BIND_SERVICE") "drop" nil)) | quote }}
+  CONTAINER_SECURITY: {{ include "common.container.securityContext" (dict "allowPrivilegeEscalation" nil "capabilities" (dict "add" (list "NET_BIND_SERVICE") "drop" nil)) | quote }}
 {{- end }}
 {{- if .Values.helperProbeBadType }}
 ---
