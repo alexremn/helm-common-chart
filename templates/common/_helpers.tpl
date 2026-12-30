@@ -376,7 +376,7 @@ Single source of truth for both the pod side (`spec.serviceAccountName`)
 and the RBAC side (RoleBinding/ClusterRoleBinding `subjects[].name`).
 The two must agree; resolving them through this helper prevents the
 pod-side literal `"default"` from drifting away from the RBAC-side
-`dig "serviceAccount" "name" $cmp` resolution.
+`serviceAccount.name` resolution.
 
 Usage:
   {{ include "common.serviceAccountName" (dict "component" .componentValues "fallback" $cmp) }}
@@ -388,7 +388,7 @@ Resolution order:
 {{- define "common.serviceAccountName" -}}
 {{- $component := default dict .component -}}
 {{- $fallback := required "common.serviceAccountName: fallback is required" .fallback -}}
-{{- dig "serviceAccount" "name" $fallback $component -}}
+{{- (default dict $component.serviceAccount).name | default $fallback -}}
 {{- end -}}
 
 {{/*

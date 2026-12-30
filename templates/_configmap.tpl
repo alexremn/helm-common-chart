@@ -99,8 +99,9 @@ template that already has a body, and an environment without one adds nothing.
 {{- $componentValue := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 
-{{- if hasKey .Values "configs" }}
+{{- if not (kindIs "invalid" .Values.configs) }}
 {{- range $name, $val := .Values.configs }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 {{ include "chart._configmap.header" (dict "name" $name "labelCtx" $labelCtx "env" $env "annotations" (dig "annotations" dict $val) "Values" $.Values) }}
 {{- if $val.immutable }}
 immutable: true
@@ -140,12 +141,12 @@ binaryData:
 {{- end }}
 {{- end }}
 {{- else }}
-{{- include "chart._configmap.header" (dict "name" $cmp "labelCtx" $labelCtx "env" $env "annotations" (dig "configmap" "annotations" dict $componentValue) "Values" .Values) }}
+{{- include "chart._configmap.header" (dict "name" $cmp "labelCtx" $labelCtx "env" $env "annotations" (default dict $componentValue.configmap).annotations "Values" .Values) }}
 data:
 {{- $commonConfig := include "config.dict.common" . | default "" | trim }}
 {{- $envConfig := include "config.dict.environment" (dict "root" . "env" $env) | trim }}
 {{- $own := dict }}
-{{- if and (hasKey $componentValue "configmap") (hasKey $componentValue.configmap "data") }}
+{{- if and $componentValue.configmap (hasKey $componentValue.configmap "data") }}
   {{- /* F2: scope tpl context to Values/Release/Chart + componentValues
          instead of leaking the full chart root via `$`. */ -}}
   {{- $tplCtx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "componentValues" $componentValue }}
@@ -209,8 +210,8 @@ Lowercase canonical alias (matches chart.configmap casing).
 {{- $componentValue := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
 {{- /* label/render context; canonical shape: common.workload.context.doc */ -}}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
-{{- if and (hasKey $componentValue "configmap") (hasKey $componentValue.configmap "binaryData") }}
-{{- include "chart._configmap.header" (dict "name" (printf "%s-files" $cmp) "labelCtx" $labelCtx "env" $env "annotations" (dig "configmap" "annotations" dict $componentValue) "Values" .Values) }}
+{{- if and $componentValue.configmap (hasKey $componentValue.configmap "binaryData") }}
+{{- include "chart._configmap.header" (dict "name" (printf "%s-files" $cmp) "labelCtx" $labelCtx "env" $env "annotations" (default dict $componentValue.configmap).annotations "Values" .Values) }}
 binaryData:
   {{- range $key, $value := $componentValue.configmap.binaryData }}
   {{ $key }}: {{ $value | quote }}

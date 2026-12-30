@@ -1,0 +1,4 @@
+# error: `global` is null
+global:
+render: [[chart.serviceaccount, web]]
+web: {}

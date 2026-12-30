@@ -52,6 +52,7 @@ selector key.
 */}}
 {{- define "common.appName" -}}
 {{- $values := omit (default dict .Values) -}}
+{{- if and (hasKey $values "global") (kindIs "invalid" $values.global) }}{{- fail "`global` is null. Remove the key, or set it to {}" }}{{- end -}}
 {{- $chartName := "" -}}
 {{- with .Chart }}
   {{- $chartName = .Name -}}

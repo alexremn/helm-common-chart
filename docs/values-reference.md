@@ -16,6 +16,8 @@ app:
 
 The `app` (or arbitrary component name) sub-key contains workload + container + pod + scaling + networking config. Multiple components may coexist (e.g. `app`, `worker`, `cron`).
 
+A key without a value (`annotations:`) counts as unset, and a named entry without a value (`sidecars: {logger: }`, an entry of `configs`, `secrets`, `networkPolicies`, ...) is left out, so an environment's values file can remove what the base file declares (2.11.1). That does not go for `jobs`, `cronjobs`, `scaledJobs` and workloads: an empty job is a job with defaults, and `enabled: false` is what leaves one out of `chart.all`. Entries whose value would reach the cluster as text, such as `env` and ConfigMap data, still fail the render when null.
+
 ## Rendering the whole chart
 
 `{{ include "chart.all" . }}` renders everything the values declare (2.11.0), so a chart needs one template:

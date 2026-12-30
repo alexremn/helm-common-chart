@@ -1,0 +1,3 @@
+# error: Schedule expression is required
+render: [[chart.cronjob, cleanup]]
+cronjobs:

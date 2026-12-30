@@ -122,6 +122,7 @@ template:
 {{- $refreshInterval := dig "global" "externalSecrets" "refreshInterval" (ternary "1h" "10000h" (eq (include "common.deployTool" .) "argocd")) $values }}
 {{- if $secrets }}
 {{- range $name, $val := $secrets }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 ---
 apiVersion: {{ $esoApiVersion }}
 kind: ExternalSecret

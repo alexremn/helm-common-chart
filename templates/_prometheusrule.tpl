@@ -16,6 +16,7 @@ Usage: {{ include "chart.prometheusrule" (dict "Values" .Values "Release" .Relea
 {{- $labelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $values := omit (default dict .Values) }}
 {{- range $name, $val := dig "prometheusRules" dict $values }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
