@@ -235,12 +235,15 @@ Usage: {{ include "secrets.retrieve.external" (dict "root" $ "key" "KEY_NAME" "b
 {{- end -}}
 
 {{/*
-Remove an empty `allowPrivilegeEscalation:`, `capabilities:` or `drop:` from a
-container securityContext, so that it keeps the inherited value instead of
-erasing it. Writes into its argument: pass a deepCopy.
+Remove the hardening keys a securityContext leaves empty, `capabilities:` and
+its `drop:` included, so that they keep the inherited value instead of erasing
+it. Writes into its argument: pass a deepCopy.
 */}}
 {{- define "common._securityContext.pruneEmpty" -}}
-{{- if or (kindIs "invalid" .allowPrivilegeEscalation) (eq (toString .allowPrivilegeEscalation) "") }}{{- $_ := unset . "allowPrivilegeEscalation" }}{{- end -}}
+{{- range $key := list "allowPrivilegeEscalation" "readOnlyRootFilesystem" "runAsNonRoot" "seccompProfile" "seccompType" -}}
+{{- $value := index $ $key -}}
+{{- if or (kindIs "invalid" $value) (eq (toString $value) "") }}{{- $_ := unset $ $key }}{{- end -}}
+{{- end -}}
 {{- if kindIs "map" .capabilities -}}
 {{- include "common.requireItems" (dict "path" "securityContext capabilities.drop" "list" .capabilities.drop) -}}
 {{- if kindIs "invalid" .capabilities.drop }}{{- $_ := unset .capabilities "drop" }}{{- end -}}
@@ -296,21 +299,19 @@ Parameters:
   {{- end -}}
 {{- end -}}
 {{- if and (not $wrapped) (kindIs "map" $input) -}}
-  {{- $layer := deepCopy (pick $input "capabilities" "allowPrivilegeEscalation") -}}
+  {{- $layer := dict -}}
+  {{- range $key := $overrideKeys -}}
+    {{- if hasKey $input $key }}{{- $_ := set $layer $key (index $input $key) }}{{- end -}}
+  {{- end -}}
+  {{- $layer = deepCopy $layer -}}
   {{- include "common._securityContext.pruneEmpty" $layer -}}
   {{- /* `capabilities` replaces the inherited map here, so an empty drop has to
          bring the inherited one along. */ -}}
-  {{- if and (kindIs "map" $input.capabilities) (hasKey $input.capabilities "drop") (not (hasKey $layer.capabilities "drop")) -}}
+  {{- if and (kindIs "map" $layer.capabilities) (hasKey $input.capabilities "drop") (not (hasKey $layer.capabilities "drop")) -}}
     {{- with (default dict $secCtx.capabilities).drop }}{{- $_ := set $layer.capabilities "drop" . }}{{- end -}}
   {{- end -}}
-  {{- $input = omit $input "capabilities" -}}
-  {{- with $layer.capabilities }}{{- $_ := set $input "capabilities" . }}{{- end -}}
-  {{- if not (hasKey $layer "allowPrivilegeEscalation") }}{{- $input = omit $input "allowPrivilegeEscalation" }}{{- end -}}
-  {{- range $key := $overrideKeys -}}
-    {{- if hasKey $input $key -}}
-      {{- $_ := set $secCtx $key (index $input $key) -}}
-    {{- end -}}
-  {{- end -}}
+  {{- if not $layer.capabilities }}{{- $_ := unset $layer "capabilities" }}{{- end -}}
+  {{- range $key, $value := $layer }}{{- $_ := set $secCtx $key $value }}{{- end -}}
 {{- end -}}
 {{ toYaml $secCtx }}
 {{- end -}}

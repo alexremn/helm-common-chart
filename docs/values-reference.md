@@ -18,7 +18,7 @@ The `app` (or arbitrary component name) sub-key contains workload + container + 
 
 A key without a value (`annotations:`) counts as unset, and a named entry without a value (`sidecars: {logger: }`, an entry of `configs`, `secrets`, `networkPolicies`, ...) is left out, so an environment's values file can remove what the base file declares (2.11.1). That does not go for `jobs`, `cronjobs`, `scaledJobs` and workloads: an empty job is a job with defaults, and `enabled: false` is what leaves one out of `chart.all`. Entries whose value would reach the cluster as text, such as `env` and ConfigMap data, still fail the render when null.
 
-An empty item in a list (a stray `-`) fails the render with a message that names the list (2.11.2): `volumes`, `topologySpreadConstraints`, `sidecars`, `initContainers`, `envFrom`, `ingress` with its domains and paths, `httpRoute` rules and filters, `scaling.triggers`, `capabilities.drop`, and the rules, peers and ports of network policies. In a network policy rule an empty `from:`, `to:`, `ports:` or `port:` fails as well, because Kubernetes reads it as "allow all"; leave the key out to mean that.
+An empty item in a list (a stray `-`) fails the render with a message that names the list (2.11.2): `volumes`, `topologySpreadConstraints`, `sidecars`, `initContainers`, `envFrom`, `ingress` with its domains and paths, `httpRoute` rules and filters, `scaling.triggers`, `capabilities.drop`, and the rules, peers and ports of network policies. In a network policy rule an empty `from:`, `to:`, `ports:` or `port:` fails as well, because Kubernetes reads it as "allow all"; leave the key out to mean that. The same goes for an empty `podSelector:` (in a peer or in `networkPolicies`), `matchLabels:`, `matchExpressions:` and `ipBlock.except:`, and for an empty string in ingress `domains` (2.11.4).
 
 ## Rendering the whole chart
 
@@ -56,7 +56,7 @@ Keys under each component: `resources` (requests/limits), `probes`, `lifecycle`,
 
 **Image layering (2.11.0).** A component image map without a `repository`, such as `image: {tag: "2.0"}`, is layered over a map-form `global.image`. `global.imageRegistry` goes in front of a component's map-form image that sets no `registry` and whose repository does not start with a registry host. Images of sidecars and init containers are strings and are left alone.
 
-**`extraContainerConfig` / `extraPodConfig`** take fields this chart has no key for. A key the chart already renders fails the render (2.11.0): the later copy used to replace the chart's, for example a whole `securityContext`.
+**`extraContainerConfig` / `extraPodConfig`** take fields this chart has no key for. A key the chart already renders fails the render (2.11.0): the later copy used to replace the chart's, for example a whole `securityContext`. They are emitted as written: `extraPodConfig.initContainers` gets none of the [security posture](#security-posture), so declare init containers under `initContainers`.
 
 **Component keys use `_`.** The component `web-api` is read from the key `web_api`. Values that only have `web-api` fail the render (2.11.0); they were ignored.
 
@@ -612,7 +612,8 @@ Both postures are overridable per-scope by `global.securityContext.<scope>` and
 `<cmp>.securityContext.<scope>` (layered after the posture, last wins). An empty
 `capabilities:` or `capabilities.drop:` keeps what it inherits, `add` included (2.11.2);
 `drop: []` or `add: []` clears a list on purpose. An empty `allowPrivilegeEscalation:`
-keeps what it inherits as well (2.11.3). Kubernetes rejects `privileged: true` next to
+keeps what it inherits as well (2.11.3), and so do `readOnlyRootFilesystem:`, `runAsNonRoot:`,
+`seccompProfile:` and `seccompType:` (2.11.4), a weaker value set globally included. Kubernetes rejects `privileged: true` next to
 `allowPrivilegeEscalation: false`, so a privileged container has to set it to `true`.
 
 Allowed values: `minimal`, `generic`. Invalid values fail loudly at render time.

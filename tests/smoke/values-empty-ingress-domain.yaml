@@ -1,0 +1,4 @@
+# error: ingress: domain entry requires a non-empty host
+# An empty host matches every hostname.
+render: [[chart.ingress, api]]
+api: { ports: { http: 8080 }, ingress: [{ className: nginx, domains: [""] }] }

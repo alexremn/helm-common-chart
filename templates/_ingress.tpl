@@ -57,7 +57,7 @@ Define rules for ingress
 {{- $cmp := .cmp }}
 rules:
 {{- range $conf.domains }}
-  - host: {{ if kindIs "map" . }}{{ required "ingress: domain entry requires a non-empty `host`" .host }}{{ else }}{{ . }}{{ end }}
+  - host: {{ if kindIs "map" . }}{{ required "ingress: domain entry requires a non-empty `host`" .host }}{{ else }}{{ required "ingress: domain entry requires a non-empty host" . }}{{ end }}
     http:
       paths:
       {{- if and (kindIs "map" .) .paths }}
