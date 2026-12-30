@@ -1,0 +1,5 @@
+# error: networkPolicies.edge: ingress has an item without a value
+# An empty rule allows all traffic, so a stray `-` must not ship.
+render: [[chart.networkpolicy, api]]
+networkPolicies: { edge: { podSelector: {}, policyTypes: [Ingress], ingress: [null] } }
+api: {}

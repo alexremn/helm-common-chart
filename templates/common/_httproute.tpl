@@ -23,7 +23,9 @@ Expects:
 {{- $noPort := printf "component '%s': set httpRoute port. None of its ports is named `http`, so there is no default backend port" $svcName }}
 rules:
 {{- if $hr.rules }}
+{{- include "common.requireItems" (dict "path" (printf "component '%s': httpRoute rules" $svcName) "list" $hr.rules) }}
 {{- range $hr.rules }}
+{{- include "common.requireItems" (dict "path" (printf "component '%s': httpRoute filters" $svcName) "list" .filters) }}
   -
     {{- with .name }}
     name: {{ . | quote }}

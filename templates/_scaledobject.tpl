@@ -18,6 +18,7 @@ This template renders a KEDA ScaledObject for autoscaling Kubernetes resources.
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
 {{- $scaleConfig := $componentValues.scaling }}
+{{- include "common.requireItems" (dict "path" (printf "component '%s': scaling.triggers" $cmp) "list" $scaleConfig.triggers) }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- /* If pausedReplicaCount is set, fold it into $scaleConfig.annotations BEFORE
        the metadata block emits. Keeps the original whitespace pattern intact

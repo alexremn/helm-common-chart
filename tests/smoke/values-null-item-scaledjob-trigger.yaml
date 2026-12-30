@@ -1,0 +1,4 @@
+# error: scaledJobs.encode.scaling.triggers has an item without a value
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.scaledjob, encode]]
+scaledJobs: { encode: { scaling: { triggers: [null] } } }

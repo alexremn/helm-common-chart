@@ -1,0 +1,6 @@
+# error: component 'api': networkPolicy.egress ports has an item without a value
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.networkpolicy, api]]
+api:
+  ports: { http: 8080 }
+  networkPolicy: { egress: [{ ports: [null] }] }

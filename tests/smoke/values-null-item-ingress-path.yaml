@@ -1,0 +1,6 @@
+# error: component 'api': ingress paths has an item without a value
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.ingress, api]]
+api:
+  ports: { http: 8080 }
+  ingress: { main: { domains: [{ host: a.example.com, paths: [null] }] } }

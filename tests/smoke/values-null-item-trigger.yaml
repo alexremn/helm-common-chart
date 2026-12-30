@@ -1,0 +1,6 @@
+# error: component 'api': scaling.triggers has an item without a value
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.scaledobject, api]]
+api:
+  ports: { http: 8080 }
+  scaling: { triggers: [null] }
