@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.2"
+version: "2.11.3"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,13 +30,7 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "An empty capabilities or capabilities.drop in a container securityContext (global, component, sidecar or init container) keeps what it inherits. It rendered as null, so the container dropped no capabilities. An inherited add is kept as well. Set drop or add to [] to clear them on purpose. A null item in drop fails the render."
-    - kind: security
-      description: "A null rule, from, to, ports or port in a networkPolicy or networkPolicies entry fails the render. It shipped as an empty value, which allows all traffic or every port."
-    - kind: fixed
-      description: "A null item in ingress domains fails the render instead of shipping an Ingress rule that matches every host."
-    - kind: fixed
-      description: "A null item in volumes, topologySpreadConstraints, sidecars, initContainers, envFrom, ingress, ingress paths, httpRoute rules and filters, or scaling triggers fails with a message that names the list instead of a raw template error."
+      description: "An empty allowPrivilegeEscalation in a container securityContext (global, component, sidecar or init container) keeps what it inherits, false by default. It rendered as null, which Kubernetes reads as allowed. A privileged container that left it empty has to set it to true, because Kubernetes rejects privileged together with false."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
