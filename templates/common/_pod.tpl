@@ -237,7 +237,7 @@ Parameters: containers (map|slice), sec (merged posture container secCtx map)
 {{- if kindIs "invalid" $c }}{{ continue }}{{- end }}
 - name: {{ $name }}
   {{- $own := deepCopy (default dict $c.securityContext) }}
-  {{- include "common._securityContext.pruneCapabilities" $own }}
+  {{- include "common._securityContext.pruneEmpty" $own }}
   {{- $merged := mergeOverwrite (deepCopy $sec) $own }}
   {{- with omit $c "securityContext" }}
   {{- toYaml . | nindent 2 }}
@@ -251,7 +251,7 @@ Parameters: containers (map|slice), sec (merged posture container secCtx map)
 {{- range $c := $containers }}
 - name: {{ required "container entry requires a name" $c.name }}
   {{- $own := deepCopy (default dict $c.securityContext) }}
-  {{- include "common._securityContext.pruneCapabilities" $own }}
+  {{- include "common._securityContext.pruneEmpty" $own }}
   {{- $merged := mergeOverwrite (deepCopy $sec) $own }}
   {{- with omit $c "name" "securityContext" }}
   {{- toYaml . | nindent 2 }}

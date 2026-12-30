@@ -235,11 +235,12 @@ Usage: {{ include "secrets.retrieve.external" (dict "root" $ "key" "KEY_NAME" "b
 {{- end -}}
 
 {{/*
-Remove an empty `capabilities:` or `drop:` from a container securityContext, so
-that it keeps the inherited value instead of erasing it. Writes into its
-argument: pass a deepCopy.
+Remove an empty `allowPrivilegeEscalation:`, `capabilities:` or `drop:` from a
+container securityContext, so that it keeps the inherited value instead of
+erasing it. Writes into its argument: pass a deepCopy.
 */}}
-{{- define "common._securityContext.pruneCapabilities" -}}
+{{- define "common._securityContext.pruneEmpty" -}}
+{{- if or (kindIs "invalid" .allowPrivilegeEscalation) (eq (toString .allowPrivilegeEscalation) "") }}{{- $_ := unset . "allowPrivilegeEscalation" }}{{- end -}}
 {{- if kindIs "map" .capabilities -}}
 {{- include "common.requireItems" (dict "path" "securityContext capabilities.drop" "list" .capabilities.drop) -}}
 {{- if kindIs "invalid" .capabilities.drop }}{{- $_ := unset .capabilities "drop" }}{{- end -}}
@@ -283,20 +284,20 @@ Parameters:
 {{- $globalSecCtx := dig "global" "securityContext" $scope dict $values -}}
 {{- if kindIs "map" $globalSecCtx -}}
   {{- $layer := deepCopy $globalSecCtx -}}
-  {{- include "common._securityContext.pruneCapabilities" $layer -}}
+  {{- include "common._securityContext.pruneEmpty" $layer -}}
   {{- $_ := mergeOverwrite $secCtx $layer -}}
 {{- end -}}
 {{- if and (kindIs "map" $component) (hasKey $component "securityContext") -}}
   {{- $compSec := $component.securityContext -}}
   {{- if and (kindIs "map" $compSec) (hasKey $compSec $scope) (kindIs "map" (index $compSec $scope)) -}}
     {{- $layer := deepCopy (index $compSec $scope) -}}
-    {{- include "common._securityContext.pruneCapabilities" $layer -}}
+    {{- include "common._securityContext.pruneEmpty" $layer -}}
     {{- $_ := mergeOverwrite $secCtx $layer -}}
   {{- end -}}
 {{- end -}}
 {{- if and (not $wrapped) (kindIs "map" $input) -}}
-  {{- $layer := deepCopy (pick $input "capabilities") -}}
-  {{- include "common._securityContext.pruneCapabilities" $layer -}}
+  {{- $layer := deepCopy (pick $input "capabilities" "allowPrivilegeEscalation") -}}
+  {{- include "common._securityContext.pruneEmpty" $layer -}}
   {{- /* `capabilities` replaces the inherited map here, so an empty drop has to
          bring the inherited one along. */ -}}
   {{- if and (kindIs "map" $input.capabilities) (hasKey $input.capabilities "drop") (not (hasKey $layer.capabilities "drop")) -}}
@@ -304,6 +305,7 @@ Parameters:
   {{- end -}}
   {{- $input = omit $input "capabilities" -}}
   {{- with $layer.capabilities }}{{- $_ := set $input "capabilities" . }}{{- end -}}
+  {{- if not (hasKey $layer "allowPrivilegeEscalation") }}{{- $input = omit $input "allowPrivilegeEscalation" }}{{- end -}}
   {{- range $key := $overrideKeys -}}
     {{- if hasKey $input $key -}}
       {{- $_ := set $secCtx $key (index $input $key) -}}
