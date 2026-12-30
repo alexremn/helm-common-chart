@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.ingress from podSelector has no value
+# Rules given as a map are checked like a list.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: { team: { from: [{ namespaceSelector: { matchLabels: { team: a } }, podSelector: }] } } } }

@@ -46,6 +46,7 @@ Parameters: path (prefix of the message), policy (map with ingress/egress)
 {{- define "networkPolicy.requireItems" -}}
 {{- range $direction := list "ingress" "egress" -}}
 {{- $rules := index $.policy $direction -}}
+{{- if kindIs "map" $rules }}{{- $rules = values $rules }}{{- end -}}
 {{- include "common.requireItems" (dict "path" (printf "%s%s" $.path $direction) "list" $rules) -}}
 {{- if kindIs "slice" $rules -}}
 {{- range $rule := $rules -}}
@@ -53,10 +54,13 @@ Parameters: path (prefix of the message), policy (map with ingress/egress)
 {{- range $key := list "from" "to" "ports" -}}
 {{- if hasKey $rule $key -}}
 {{- $path := printf "%s%s %s" $.path $direction $key -}}
-{{- if kindIs "invalid" (index $rule $key) }}{{- fail (printf "%s has no value, which allows all traffic. Fill it in, or leave the key out to allow all" $path) }}{{- end -}}
-{{- if not (kindIs "slice" (index $rule $key)) }}{{- fail (printf "%s must be a list" $path) }}{{- end -}}
-{{- include "common.requireItems" (dict "path" $path "list" (index $rule $key)) -}}
-{{- if ne $key "ports" }}{{- range $peer := index $rule $key }}{{- include "networkPolicy.requirePeer" (dict "path" $path "peer" $peer) }}{{- end }}{{- end -}}
+{{- $items := index $rule $key -}}
+{{- /* The component template takes ports as a map too; an empty one allows all. */ -}}
+{{- if and (eq $key "ports") (kindIs "map" $items) $items }}{{- $items = values $items }}{{- end -}}
+{{- if kindIs "invalid" $items }}{{- fail (printf "%s has no value, which allows all traffic. Fill it in, or leave the key out to allow all" $path) }}{{- end -}}
+{{- if not (kindIs "slice" $items) }}{{- fail (printf "%s must be a list" $path) }}{{- end -}}
+{{- include "common.requireItems" (dict "path" $path "list" $items) -}}
+{{- if ne $key "ports" }}{{- range $peer := $items }}{{- include "networkPolicy.requirePeer" (dict "path" $path "peer" $peer) }}{{- end }}{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- range $port := $rule.ports -}}

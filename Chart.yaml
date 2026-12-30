@@ -32,7 +32,7 @@ annotations:
     - kind: security
       description: "An empty seccompProfile, seccompType, runAsNonRoot or readOnlyRootFilesystem in a pod or container securityContext (global, component, sidecar or init container) keeps what it inherits. An empty seccompProfile on the pod removed the RuntimeDefault profile in both postures; the other two undid the generic posture. An inherited runAsNonRoot false or seccompProfile Unconfined is kept as well: set the key to override it."
     - kind: security
-      description: "An empty podSelector in a peer or in a networkPolicies entry, and an empty matchLabels, matchExpressions or ipBlock.except, fails the render. Each one widened the policy. So does a from, to or ports that is not a list."
+      description: "An empty podSelector in a peer or in a networkPolicies entry, and an empty matchLabels, matchExpressions or ipBlock.except, fails the render. Each one widened the policy. So does an empty string or map as from, to or ports. Rules given as a map are checked as well."
     - kind: fixed
       description: "An empty string in ingress domains fails the render instead of shipping an Ingress rule that matches every host."
   artifacthub.io/signKey: |

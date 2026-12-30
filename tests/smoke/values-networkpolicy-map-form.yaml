@@ -1,0 +1,8 @@
+# Rules and ports may be maps, so that values files can merge into them.
+# want: ingress: - ports: - protocol: TCP port: 80 - protocol: TCP port: 9090
+# want: egress: - to: - podSelector: matchLabels: app: db
+render: [[chart.networkpolicy, api]]
+api:
+  networkPolicy:
+    ingress: { metrics: { ports: { http: { port: 80 }, metrics: { port: 9090 } } } }
+    egress: { db: { to: [{ podSelector: { matchLabels: { app: db } } }] } }
