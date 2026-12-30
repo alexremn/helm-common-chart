@@ -21,6 +21,7 @@ Usage: {{ include "chart.scaledjob" (dict "Values" .Values "Release" .Release "C
 {{- if not $scaling.triggers }}
 {{- fail (printf "scaledJobs.%s.scaling.triggers is required" $cmp) }}
 {{- end }}
+{{- include "common.requireItems" (dict "path" (printf "scaledJobs.%s.scaling.triggers" $cmp) "list" $scaling.triggers) }}
 {{- if not (kindIs "invalid" $scaling.pausedReplicaCount) }}
 {{- fail (printf "scaledJobs.%s.scaling.pausedReplicaCount: a ScaledJob has no replica count. To pause it, set scaling.annotations: {autoscaling.keda.sh/paused: \"true\"}" $cmp) }}
 {{- end }}

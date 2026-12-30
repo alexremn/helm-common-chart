@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.ingress port has no value
+# Without a number a port entry allows every port.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{ ports: [{ protocol: TCP, port: }] }] } }

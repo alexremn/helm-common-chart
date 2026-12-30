@@ -1,0 +1,6 @@
+# error: component 'api': httpRoute filters has an item without a value
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.httproute, api]]
+api:
+  ports: { http: 8080 }
+  httpRoute: { parentRefs: [{ name: gw }], rules: [{ filters: [null] }] }

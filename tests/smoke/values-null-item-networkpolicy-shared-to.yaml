@@ -1,0 +1,4 @@
+# error: networkPolicies.edge: egress to has no value
+render: [[chart.networkpolicy, api]]
+networkPolicies: { edge: { podSelector: {}, policyTypes: [Egress], egress: [{ to: }] } }
+api: {}

@@ -61,6 +61,7 @@ rules:
     http:
       paths:
       {{- if and (kindIs "map" .) .paths }}
+        {{- include "common.requireItems" (dict "path" (printf "component '%s': ingress paths" $cmp) "list" .paths) }}
         {{- range .paths }}
       - {{- include "ingress.path" (dict "path" .path "pathType" .pathType "svc" .svc "defaultSvc" $cmp "port" .port) | nindent 8 }}
         {{- end }}
@@ -123,6 +124,7 @@ Per-entry annotations override these via mergeOverwrite in `ingress.annotations`
          baseAnnotations  — the annotations layered under per-entry overrides
 */ -}}
 {{- $entries := list -}}
+{{- include "common.requireItems" (dict "path" (printf "component '%s': ingress" $cmp) "list" $ingressValues) -}}
 {{- if kindIs "slice" $ingressValues -}}
   {{- range $index, $conf := $ingressValues -}}
     {{- if and (ne (dig "enabled" true $conf) false) $conf.domains -}}
@@ -145,6 +147,7 @@ Per-entry annotations override these via mergeOverwrite in `ingress.annotations`
 {{- range $entry := $entries }}
 {{- $conf := $entry.conf }}
 {{- $ingressName := $entry.name }}
+{{- include "common.requireItems" (dict "path" (printf "Ingress %s: domains" $ingressName) "list" $conf.domains) }}
 {{- $className := coalesce $conf.className (dig "global" "ingress" "className" nil $values) }}
 
 ---

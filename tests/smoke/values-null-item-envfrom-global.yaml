@@ -1,0 +1,4 @@
+# error: global.envFrom.configs has an item without a value
+global: { image: ghcr.io/example/app:1.0.0, envFrom: { configs: [null] } }
+render: [[chart.deployment, api]]
+api: { ports: { http: 8080 } }

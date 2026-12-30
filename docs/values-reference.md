@@ -18,6 +18,8 @@ The `app` (or arbitrary component name) sub-key contains workload + container + 
 
 A key without a value (`annotations:`) counts as unset, and a named entry without a value (`sidecars: {logger: }`, an entry of `configs`, `secrets`, `networkPolicies`, ...) is left out, so an environment's values file can remove what the base file declares (2.11.1). That does not go for `jobs`, `cronjobs`, `scaledJobs` and workloads: an empty job is a job with defaults, and `enabled: false` is what leaves one out of `chart.all`. Entries whose value would reach the cluster as text, such as `env` and ConfigMap data, still fail the render when null.
 
+An empty item in a list (a stray `-`) fails the render with a message that names the list (2.11.2): `volumes`, `topologySpreadConstraints`, `sidecars`, `initContainers`, `envFrom`, `ingress` with its domains and paths, `httpRoute` rules and filters, `scaling.triggers`, `capabilities.drop`, and the rules, peers and ports of network policies. In a network policy rule an empty `from:`, `to:`, `ports:` or `port:` fails as well, because Kubernetes reads it as "allow all"; leave the key out to mean that.
+
 ## Rendering the whole chart
 
 `{{ include "chart.all" . }}` renders everything the values declare (2.11.0), so a chart needs one template:
@@ -607,7 +609,9 @@ runtime profile — any profile can run with any posture. Selected chart-wide vi
 | `generic` | `runAsNonRoot`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem`, `capabilities.drop: [ALL]` | hardened workloads |
 
 Both postures are overridable per-scope by `global.securityContext.<scope>` and
-`<cmp>.securityContext.<scope>` (layered after the posture, last wins).
+`<cmp>.securityContext.<scope>` (layered after the posture, last wins). An empty
+`capabilities:` or `capabilities.drop:` keeps what it inherits, `add` included (2.11.2);
+`drop: []` or `add: []` clears a list on purpose.
 
 Allowed values: `minimal`, `generic`. Invalid values fail loudly at render time.
 

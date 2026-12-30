@@ -1,0 +1,27 @@
+# An empty `capabilities:` or `drop:` keeps the capabilities the posture drops,
+# wherever it is set. `drop: []` is how a container asks to keep them.
+# want: name: api image: ghcr.io/example/app:1.0.0
+# want: name: keeps image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: []
+# want: name: hardened image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL
+# want: name: bare image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL
+# want: capabilities: add: - NET_BIND_SERVICE drop: - ALL
+# not: drop: null
+# not: capabilities: null
+global:
+  image: ghcr.io/example/app:1.0.0
+  securityContext: { container: { capabilities: { drop: } } }
+render: [[chart.deployment, api], [chart.deployment, worker], [chart.deployment, edge]]
+api:
+  ports: { http: 8080 }
+  annotations: { ignore-check.kube-linter.io/drop-net-raw-capability: the case under test }
+  securityContext: { container: { capabilities: } }
+  sidecars:
+    hardened: { image: ghcr.io/example/proxy:1.0.0, securityContext: { capabilities: { drop: } } }
+    bare: { image: ghcr.io/example/proxy:1.0.0, securityContext: { capabilities: } }
+    keeps: { image: ghcr.io/example/proxy:1.0.0, securityContext: { capabilities: { drop: [] } } }
+worker:
+  ports: { http: 8080 }
+  securityContext: { container: { capabilities: { drop: } } }
+edge:
+  ports: { http: 8080 }
+  securityContext: { container: { capabilities: { add: [NET_BIND_SERVICE], drop: } } }

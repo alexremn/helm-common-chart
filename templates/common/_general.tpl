@@ -30,6 +30,19 @@ passed as the first argument to `merge`/`mergeOverwrite`/`set` must be
 {{- end -}}
 
 {{/*
+Fail when a list has an item without a value. A stray `-` is a typo, and what
+it renders to can mean more than nothing: an empty NetworkPolicy rule allows
+all traffic, an Ingress rule without a host matches every host.
+
+Usage: {{- include "common.requireItems" (dict "path" "component 'web': volumes" "list" .volumes) -}}
+*/}}
+{{- define "common.requireItems" -}}
+{{- if kindIs "slice" .list -}}
+{{- if has nil .list }}{{- fail (printf "%s has an item without a value. Remove the stray `-` or fill it in" .path) }}{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Resolve the application name (label `app.kubernetes.io/name`).
 Lookup order:
   1. .svc passed via helper context

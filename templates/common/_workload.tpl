@@ -302,6 +302,14 @@ includeTerminationGracePeriod: true
 {{- if and (kindIs "map" $component) (kindIs "map" $component.extraPodConfig) (hasKey $component.extraPodConfig "containers") -}}
   {{- fail (printf "component %q: extraPodConfig.containers collides with the pod's own containers list (last-key-wins silently drops the main container). Add long-running containers via `sidecars:` instead." $cmp) -}}
 {{- end -}}
+{{- range $key := list "volumes" "topologySpreadConstraints" "sidecars" "initContainers" -}}
+  {{- include "common.requireItems" (dict "path" (printf "component '%s': %s" $cmp $key) "list" (index $component $key)) -}}
+{{- end -}}
+{{- $globalValues := default dict $root.Values.global -}}
+{{- range $key := list "configs" "secrets" -}}
+  {{- include "common.requireItems" (dict "path" (printf "component '%s': envFrom.%s" $cmp $key) "list" (index (default dict $component.envFrom) $key)) -}}
+  {{- include "common.requireItems" (dict "path" (printf "global.envFrom.%s" $key) "list" (index (default dict $globalValues.envFrom) $key)) -}}
+{{- end -}}
 {{- $pc := "" -}}
 {{- $ha := "" -}}
 {{- if $includePriorityClassName -}}

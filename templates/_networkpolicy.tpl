@@ -37,6 +37,35 @@ pass through.
 {{- end -}}
 {{- end -}}
 
+{{/*
+Fail on a rule, peer or port without a value, and on a rule whose from, to,
+ports or port number is left empty: Kubernetes reads each as "allow all". Leave
+the key out to allow all on purpose.
+Parameters: path (prefix of the message), policy (map with ingress/egress)
+*/}}
+{{- define "networkPolicy.requireItems" -}}
+{{- range $direction := list "ingress" "egress" -}}
+{{- $rules := index $.policy $direction -}}
+{{- include "common.requireItems" (dict "path" (printf "%s%s" $.path $direction) "list" $rules) -}}
+{{- if kindIs "slice" $rules -}}
+{{- range $rule := $rules -}}
+{{- if kindIs "map" $rule -}}
+{{- range $key := list "from" "to" "ports" -}}
+{{- if hasKey $rule $key -}}
+{{- $path := printf "%s%s %s" $.path $direction $key -}}
+{{- if kindIs "invalid" (index $rule $key) }}{{- fail (printf "%s has no value, which allows all traffic. Fill it in, or leave the key out to allow all" $path) }}{{- end -}}
+{{- include "common.requireItems" (dict "path" $path "list" (index $rule $key)) -}}
+{{- end -}}
+{{- end -}}
+{{- range $port := $rule.ports -}}
+{{- if and (kindIs "map" $port) (hasKey $port "port") (kindIs "invalid" $port.port) }}{{- fail (printf "%s%s port has no value, which allows every port. Fill it in, or leave the key out to allow all" $.path $direction) }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "chart.networkpolicy" }}
 {{- include "chart.networkpolicy.component" . }}
 {{- include "chart.networkpolicy.shared" . }}
@@ -53,6 +82,7 @@ pass through.
 
 {{- /* Per-component NetworkPolicy. */ -}}
 {{- if and $np (ne (dig "enabled" true $np) false) }}
+{{- include "networkPolicy.requireItems" (dict "path" (printf "component '%s': networkPolicy." $cmp) "policy" $np) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -124,6 +154,7 @@ resources are not stamped with a component they don't own.
 {{- $topLabelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart -}}
 {{- range $name, $spec := dig "networkPolicies" dict $values }}
 {{- if kindIs "invalid" $spec }}{{ continue }}{{- end }}
+{{- include "networkPolicy.requireItems" (dict "path" (printf "networkPolicies.%s: " $name) "policy" $spec) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -46,3 +46,4 @@ data:
   LABELS: "app.kubernetes.io/name: my-service\napp.kubernetes.io/component: web\nhelm.sh/environment: \"prod\"\napp.kubernetes.io/managed-by: Helm"
   LIFECYCLE: ""
   POD_SECURITY: "\nsecurityContext:\n  runAsUser: 1000\n  seccompProfile:\n    type: RuntimeDefault"
+  CONTAINER_SECURITY: "\nsecurityContext:\n  allowPrivilegeEscalation: false\n  capabilities:\n    add:\n    - NET_BIND_SERVICE\n    drop:\n    - ALL"
