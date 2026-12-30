@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.3"
+version: "2.11.4"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,7 +30,11 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "An empty allowPrivilegeEscalation in a container securityContext (global, component, sidecar or init container) keeps what it inherits, false by default. It rendered as null, which Kubernetes reads as allowed. A privileged container that left it empty has to set it to true, because Kubernetes rejects privileged together with false."
+      description: "An empty seccompProfile, seccompType, runAsNonRoot or readOnlyRootFilesystem in a pod or container securityContext (global, component, sidecar or init container) keeps what it inherits. An empty seccompProfile on the pod removed the RuntimeDefault profile in both postures; the other two undid the generic posture. An inherited runAsNonRoot false or seccompProfile Unconfined is kept as well: set the key to override it."
+    - kind: security
+      description: "An empty podSelector in a peer or in a networkPolicies entry, and an empty matchLabels, matchExpressions or ipBlock.except, fails the render. Each one widened the policy. So does a from, to or ports that is not a list."
+    - kind: fixed
+      description: "An empty string in ingress domains fails the render instead of shipping an Ingress rule that matches every host."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
