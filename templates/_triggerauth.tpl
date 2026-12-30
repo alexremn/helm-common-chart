@@ -15,6 +15,7 @@ Usage: {{ include "chart.triggerauth" (dict "Values" .Values "Release" .Release 
 {{- $labelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $values := omit (default dict .Values) }}
 {{- range $name, $val := dig "triggerAuthentications" dict $values }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 ---
 apiVersion: keda.sh/v1alpha1
 kind: {{ if $val.cluster }}ClusterTriggerAuthentication{{ else }}TriggerAuthentication{{ end }}

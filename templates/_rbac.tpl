@@ -145,6 +145,7 @@ subjects:
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $values := omit (default dict .Values) -}}
 {{- range $name, $val := dig "rbac" dict $values }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 {{- include "chart._rbac.pair" (dict
     "kind" (default "Role" $val.kind)
     "name" $name

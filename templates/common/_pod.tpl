@@ -234,6 +234,7 @@ Parameters: containers (map|slice), sec (merged posture container secCtx map)
 {{- $sec := default dict .sec -}}
 {{- if kindIs "map" $containers }}
 {{- range $name, $c := $containers }}
+{{- if kindIs "invalid" $c }}{{ continue }}{{- end }}
 - name: {{ $name }}
   {{- $merged := mergeOverwrite (deepCopy $sec) (dig "securityContext" dict $c) }}
   {{- with omit $c "securityContext" }}
@@ -386,7 +387,7 @@ to the namespace `default` SA instead of a dangling reference.
 {{- else if kindIs "map" . -}}
   {{- $component = . -}}
 {{- end -}}
-{{- $hasSA := and (kindIs "map" $component) (hasKey $component "serviceAccount") -}}
+{{- $hasSA := and (kindIs "map" $component) (kindIs "map" $component.serviceAccount) -}}
 {{- if and (or $hasSA $emitDefault (include "common.rbac.declared" $component)) (include "common.serviceAccount.exists" $component) }}
 serviceAccountName: {{ include "common.serviceAccountName" (dict "component" $component "fallback" (default "default" $cmp)) }}
 {{- end }}
@@ -406,7 +407,7 @@ Usage: {{ include "common.tolerations" . }}
 {{- else if kindIs "map" . -}}
   {{- $component = . -}}
 {{- end -}}
-{{- if and (kindIs "map" $component) (hasKey $component "tolerations") (gt (len $component.tolerations) 0) }}
+{{- if and (kindIs "map" $component) $component.tolerations }}
 {{- if ne $profile "rails" }}
 tolerations:
 {{- toYaml $component.tolerations | nindent 2 }}
@@ -616,7 +617,7 @@ Usage: {{ include "common.volumes" .Values.myComponent }}
 {{- define "common.volumes" }}
 {{- if kindIs "map" . }}
 {{- $hasVolumes := false }}
-{{- if and (hasKey . "volumes") (gt (len .volumes) 0) }}
+{{- if .volumes }}
   {{- $hasVolumes = true }}
 {{- end }}
 {{- if hasKey . "persistence" }}

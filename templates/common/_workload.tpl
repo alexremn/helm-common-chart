@@ -79,7 +79,7 @@ Usage:
 {{- $component := default dict .component -}}
 {{- $extra := default dict .extra -}}
 {{- $werfAnn := include "common.annotations.lifecycle" $root | trim -}}
-{{- $userAnn := dig "annotations" dict $component -}}
+{{- $userAnn := default dict $component.annotations -}}
 {{- /* Collapse the three sources into one map before emitting via
        common.metadata.annotations, same as every other emitter (config,
        secret, pvc, rbac, priorityclass, service) -- rendering them as

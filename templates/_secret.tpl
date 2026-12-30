@@ -20,6 +20,7 @@ Usage: {{ include "chart.secret" (dict "Values" .Values "Release" .Release "Char
 
 {{- if hasKey .Values "nativeSecrets" }}
 {{- range $name, $val := .Values.nativeSecrets }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 ---
 apiVersion: v1
 kind: Secret

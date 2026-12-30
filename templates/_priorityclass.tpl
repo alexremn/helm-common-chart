@@ -13,6 +13,7 @@ Usage: {{ include "chart.priorityclass" (dict "Values" .Values "Release" .Releas
 {{- $labelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 {{- $values := omit (default dict .Values) }}
 {{- range $name, $val := dig "priorityClasses" dict $values }}
+{{- if kindIs "invalid" $val }}{{ continue }}{{- end }}
 ---
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass

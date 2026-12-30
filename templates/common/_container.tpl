@@ -546,7 +546,7 @@ Usage: {{ include "common.volumeMounts" .Values.myComponent }}
 {{- define "common.volumeMounts" }}
 {{- if kindIs "map" . }}
 {{- $hasVolumeMounts := false }}
-{{- if and (hasKey . "volumeMounts") (gt (len .volumeMounts) 0) }}
+{{- if .volumeMounts }}
   {{- $hasVolumeMounts = true }}
 {{- end }}
 {{- if hasKey . "persistence" }}

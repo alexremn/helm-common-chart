@@ -1,0 +1,19 @@
+# The same as null-keys, for entrypoints chart.all would not call on such values.
+# want: kind: ConfigMap metadata: name: web
+# want: kind: Service metadata: name: web-headless
+# want: kind: Service metadata: name: api-headless
+# want: kind: ConfigMap metadata: name: api
+# want: data: A: "b"
+# want: kind: Job metadata: name: migrate
+global: { image: ghcr.io/example/app:1.0.0 }
+render: [[chart.deployment, web], [chart.deployment, api], [chart.configmap, web], [chart.binaryconfigmap, web], [chart.configmap, api], [chart.service.headless, web], [chart.service.headless, api], [chart.job, migrate]]
+web:
+  ports: { http: 8080 }
+  configmap:
+  service:
+configs:
+api:
+  configmap: { data: { A: b } }
+  ports: { http: 8080 }
+  service: { headless: }
+jobs:

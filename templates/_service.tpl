@@ -110,7 +110,8 @@ Usage: {{- include "chart.service.exposure" $serviceConfig }}
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
 {{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
-{{- $serviceConfig := dig "service" dict $componentValues }}
+{{- if kindIs "bool" $componentValues.service }}{{- fail (printf "component '%s': service must be a map. To leave the Service out, set service.enabled: false" $cmp) }}{{- end }}
+{{- $serviceConfig := default dict $componentValues.service }}
 {{- $ports := $componentValues.ports | default dict }}
 {{- if ne (dig "enabled" true $serviceConfig) false }}
 ---
@@ -142,6 +143,7 @@ spec:
 
 {{- /* Sibling Service objects via service.extraServices: { name -> overrides }. */ -}}
 {{- range $extraName, $extra := dig "extraServices" dict $serviceConfig }}
+{{- if kindIs "invalid" $extra }}{{ continue }}{{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -184,7 +186,7 @@ Usage: {{ include "chart.service.headless" (dict "svc" "service-name" "cmp" "com
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
 {{- $componentValues := index .Values (include "common.cmp.valuesKey" .cmp) | default dict }}
-{{- $serviceConfig := dig "service" "headless" dict $componentValues }}
+{{- $serviceConfig := default dict (default dict $componentValues.service).headless }}
 {{- $ports := $componentValues.ports | default dict }}
 {{- /* label/render context; canonical shape: common.workload.context.doc */ -}}
 {{- $labelCtx := dict "svc" $svc "cmp" (include "common.safeName" (dict "name" $cmp) | trim) "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}

@@ -25,10 +25,11 @@ metadata:
   annotations: {{ include "common.annotations" $vpa | trim | nindent 4 }}
   {{- end }}
 spec:
+  {{- $targetRef := default dict $vpa.targetRef }}
   targetRef:
-    apiVersion: {{ default "apps/v1" (dig "targetRef" "apiVersion" "apps/v1" $vpa) }}
-    kind: {{ coalesce (dig "targetRef" "kind" "" $vpa) $componentValues.workloadKind "Deployment" }}
-    name: {{ default $cmp (dig "targetRef" "name" $cmp $vpa) }}
+    apiVersion: {{ default "apps/v1" $targetRef.apiVersion }}
+    kind: {{ coalesce $targetRef.kind $componentValues.workloadKind "Deployment" }}
+    name: {{ default $cmp $targetRef.name }}
   {{- with $vpa.updatePolicy }}
   updatePolicy: {{ toYaml . | nindent 4 }}
   {{- end }}

@@ -1,0 +1,38 @@
+# A key without a value is an unset key, and a named entry without a value is left out.
+# want: kind: Service metadata: name: web
+# want: kind: Deployment metadata: name: web
+# want: kind: Job metadata: name: migrate
+# want: targetRef: apiVersion: apps/v1 kind: Deployment name: web
+# want: kind: ConfigMap metadata: name: kept
+# want: kind: RoleBinding
+# want: subjects: - kind: ServiceAccount name: web
+# not: removed
+# not: serviceAccountName: migrate
+renderAll: true
+global: { image: ghcr.io/example/app:1.0.0, secretStore: vault }
+web:
+  workloadKind: Deployment
+  ports: { http: 8080 }
+  annotations:
+  serviceAccount:
+  tolerations:
+  volumes:
+  volumeMounts:
+  service:
+  vpa: { targetRef: , updatePolicy: { updateMode: "Off" } }
+  sidecars: { removed: }
+  initContainers: { removed: }
+  rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } }
+api:
+  workloadKind: Deployment
+  ports: { http: 8080 }
+  service: { extraServices: { removed: } }
+jobs: { migrate: { annotations: , serviceAccount: } }
+configs: { kept: { data: { A: b } }, removed: }
+nativeSecrets: { removed: }
+secrets: { removed: }
+prometheusRules: { removed: }
+priorityClasses: { removed: }
+triggerAuthentications: { removed: }
+networkPolicies: { removed: }
+rbac: { removed: }

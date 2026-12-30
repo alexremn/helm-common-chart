@@ -123,6 +123,7 @@ resources are not stamped with a component they don't own.
 {{- $values := omit (default dict .Values) -}}
 {{- $topLabelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart -}}
 {{- range $name, $spec := dig "networkPolicies" dict $values }}
+{{- if kindIs "invalid" $spec }}{{ continue }}{{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
