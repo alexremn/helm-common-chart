@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.egress to namespaceSelector.matchLabels has no value
+# A selector without labels matches every namespace.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { egress: [{ to: [{ namespaceSelector: { matchLabels: } }] }] } }

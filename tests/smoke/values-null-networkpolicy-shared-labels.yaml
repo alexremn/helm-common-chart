@@ -1,0 +1,4 @@
+# error: networkPolicies.edge: podSelector.matchLabels has no value
+# A selector without labels applies the policy to every pod of the namespace.
+render: [[chart.networkpolicy, api]]
+networkPolicies: { edge: { podSelector: { matchLabels: }, ingress: [{ ports: [{ port: 80 }] }] } }

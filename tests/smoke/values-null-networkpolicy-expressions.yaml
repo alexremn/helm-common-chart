@@ -1,0 +1,4 @@
+# error: networkPolicies.edge: ingress from podSelector.matchExpressions has no value
+# The peers of a shared policy are checked as well.
+render: [[chart.networkpolicy, api]]
+networkPolicies: { edge: { podSelector: {}, ingress: [{ from: [{ podSelector: { matchExpressions: } }] }] } }

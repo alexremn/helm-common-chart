@@ -1,0 +1,4 @@
+# error: networkPolicies.edge: podSelector has no value
+# An empty podSelector applies the policy to every pod of the namespace.
+render: [[chart.networkpolicy, api]]
+networkPolicies: { edge: { podSelector: , ingress: [{ ports: [{ port: 80 }] }] } }

@@ -39,7 +39,7 @@ pass through.
 
 {{/*
 Fail on a rule, peer or port without a value, and on a rule whose from, to,
-ports or port number is left empty: Kubernetes reads each as "allow all". Leave
+ports or port number has no value: Kubernetes reads each as "allow all". Leave
 the key out to allow all on purpose.
 Parameters: path (prefix of the message), policy (map with ingress/egress)
 */}}
@@ -54,7 +54,9 @@ Parameters: path (prefix of the message), policy (map with ingress/egress)
 {{- if hasKey $rule $key -}}
 {{- $path := printf "%s%s %s" $.path $direction $key -}}
 {{- if kindIs "invalid" (index $rule $key) }}{{- fail (printf "%s has no value, which allows all traffic. Fill it in, or leave the key out to allow all" $path) }}{{- end -}}
+{{- if not (kindIs "slice" (index $rule $key)) }}{{- fail (printf "%s must be a list" $path) }}{{- end -}}
 {{- include "common.requireItems" (dict "path" $path "list" (index $rule $key)) -}}
+{{- if ne $key "ports" }}{{- range $peer := index $rule $key }}{{- include "networkPolicy.requirePeer" (dict "path" $path "peer" $peer) }}{{- end }}{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- range $port := $rule.ports -}}
@@ -63,6 +65,33 @@ Parameters: path (prefix of the message), policy (map with ingress/egress)
 {{- end -}}
 {{- end -}}
 {{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Fail on a key of a selector or peer that is there without a value: the policy
+would match more than it says.
+Parameters: path (prefix of the message), map, keys
+*/}}
+{{- define "networkPolicy.requireValues" -}}
+{{- if kindIs "map" .map -}}
+{{- range $key := .keys -}}
+{{- if and (hasKey $.map $key) (kindIs "invalid" (index $.map $key)) }}{{- fail (printf "%s%s has no value, which widens the policy. Fill it in, or leave the key out to mean that" $.path $key) }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Check one from/to entry with networkPolicy.requireValues.
+Parameters: path, peer
+*/}}
+{{- define "networkPolicy.requirePeer" -}}
+{{- if kindIs "map" .peer -}}
+{{- include "networkPolicy.requireValues" (dict "path" (printf "%s " .path) "map" .peer "keys" (list "podSelector")) -}}
+{{- range $key := list "podSelector" "namespaceSelector" -}}
+{{- include "networkPolicy.requireValues" (dict "path" (printf "%s %s." $.path $key) "map" (index $.peer $key) "keys" (list "matchLabels" "matchExpressions")) -}}
+{{- end -}}
+{{- include "networkPolicy.requireValues" (dict "path" (printf "%s ipBlock." .path) "map" .peer.ipBlock "keys" (list "except")) -}}
 {{- end -}}
 {{- end -}}
 
@@ -155,6 +184,8 @@ resources are not stamped with a component they don't own.
 {{- range $name, $spec := dig "networkPolicies" dict $values }}
 {{- if kindIs "invalid" $spec }}{{ continue }}{{- end }}
 {{- include "networkPolicy.requireItems" (dict "path" (printf "networkPolicies.%s: " $name) "policy" $spec) }}
+{{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: " $name) "map" $spec "keys" (list "podSelector")) }}
+{{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: podSelector." $name) "map" $spec.podSelector "keys" (list "matchLabels" "matchExpressions")) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

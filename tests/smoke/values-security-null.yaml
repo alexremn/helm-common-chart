@@ -1,0 +1,34 @@
+# An empty runAsNonRoot, readOnlyRootFilesystem, seccompProfile or seccompType
+# keeps what the posture sets, for the pod, the container and a sidecar.
+# want: name: api image: ghcr.io/example/app:1.0.0 imagePullPolicy: "IfNotPresent" securityContext: allowPrivilegeEscalation: false runAsNonRoot: true readOnlyRootFilesystem: true capabilities: drop: - ALL
+# want: name: own image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL readOnlyRootFilesystem: true runAsNonRoot: true
+# want: securityContext: runAsNonRoot: true seccompProfile: type: RuntimeDefault automountServiceAccountToken: false
+# want: securityContext: runAsNonRoot: false seccompProfile: localhostProfile: app.json type: Localhost
+# not: runAsNonRoot: null
+# not: runAsNonRoot: seccompProfile
+# not: runAsNonRoot: readOnlyRootFilesystem
+# not: readOnlyRootFilesystem: null
+# not: readOnlyRootFilesystem: capabilities
+# not: seccompProfile: null
+# not: type: automountServiceAccountToken
+global:
+  image: ghcr.io/example/app:1.0.0
+  security: generic
+  securityContext:
+    pod: { runAsNonRoot: , seccompProfile: }
+    container: { runAsNonRoot: , readOnlyRootFilesystem: }
+render: [[chart.deployment, api], [chart.deployment, typed], [chart.deployment, chosen]]
+api:
+  probes: false
+  securityContext:
+    pod: { runAsNonRoot: , seccompProfile: }
+    container: { runAsNonRoot: , readOnlyRootFilesystem: "", seccompProfile: }
+  sidecars:
+    own: { image: ghcr.io/example/proxy:1.0.0, securityContext: { runAsNonRoot: , readOnlyRootFilesystem: , seccompProfile: } }
+typed:
+  probes: false
+  securityContext: { pod: { seccompType: } }
+chosen:
+  probes: false
+  securityContext:
+    pod: { runAsNonRoot: false, seccompProfile: { type: Localhost, localhostProfile: app.json } }
