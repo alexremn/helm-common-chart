@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.1"
+version: "2.11.2"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -29,14 +29,14 @@ annotations:
     - name: Values reference
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
+    - kind: security
+      description: "An empty capabilities or capabilities.drop in a container securityContext (global, component, sidecar or init container) keeps what it inherits. It rendered as null, so the container dropped no capabilities. An inherited add is kept as well. Set drop or add to [] to clear them on purpose. A null item in drop fails the render."
+    - kind: security
+      description: "A null rule, from, to, ports or port in a networkPolicy or networkPolicies entry fails the render. It shipped as an empty value, which allows all traffic or every port."
     - kind: fixed
-      description: "A key without a value counts as unset instead of crashing the render: annotations, serviceAccount, service, service.headless, configmap, tolerations, volumes, volumeMounts and vpa.targetRef."
+      description: "A null item in ingress domains fails the render instead of shipping an Ingress rule that matches every host."
     - kind: fixed
-      description: "A named entry without a value is left out instead of crashing the render: sidecars, initContainers, service.extraServices, configs, secrets, nativeSecrets, networkPolicies, rbac, prometheusRules, priorityClasses and triggerAuthentications."
-    - kind: changed
-      description: "An empty serviceAccount.name means the component name. The pod ran as the namespace default ServiceAccount while the chart created and bound one named after the component; such pods roll once and now run as that one."
-    - kind: fixed
-      description: "global set to null fails with a message that names it."
+      description: "A null item in volumes, topologySpreadConstraints, sidecars, initContainers, envFrom, ingress, ingress paths, httpRoute rules and filters, or scaling triggers fails with a message that names the list instead of a raw template error."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
