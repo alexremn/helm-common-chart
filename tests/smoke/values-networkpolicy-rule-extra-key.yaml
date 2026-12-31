@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.ingress has a rule with the key "form"
+# The typo was dropped, which left the port open to every source.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{ form: [{ podSelector: { matchLabels: { app: a } } }], ports: [{ port: 80 }] }] } }

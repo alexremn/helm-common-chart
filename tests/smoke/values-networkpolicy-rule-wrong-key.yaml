@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.egress has a rule with the key "from"
+# `from` means nothing in an egress rule. It was dropped, which allowed all traffic.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { egress: [{ from: [{ podSelector: { matchLabels: { app: db } } }] }] } }

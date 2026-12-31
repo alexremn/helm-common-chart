@@ -1,0 +1,3 @@
+# error: networkPolicies.deny: ingress has a rule that is not a map with from or ports
+render: [[chart.networkpolicy.shared, api]]
+networkPolicies: { deny: { podSelector: {}, ingress: { from: [{ podSelector: { matchLabels: { app: a } } }] } } }

@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.ingress has a rule that is not a map with from or ports
+# The rule lacks its `-`, so `from` is read as the name of a rule.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: { from: [{ podSelector: { matchLabels: { app: a } } }] } } }

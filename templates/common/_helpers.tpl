@@ -240,14 +240,14 @@ its `drop:` included, so that they keep the inherited value instead of erasing
 it. Writes into its argument: pass a deepCopy.
 */}}
 {{- define "common._securityContext.pruneEmpty" -}}
-{{- range $key := list "allowPrivilegeEscalation" "readOnlyRootFilesystem" "runAsNonRoot" "seccompProfile" "seccompType" -}}
+{{- range $key := list "allowPrivilegeEscalation" "readOnlyRootFilesystem" "runAsNonRoot" "seccompProfile" "seccompType" "appArmorProfile" "supplementalGroupsPolicy" -}}
 {{- $value := index $ $key -}}
 {{- if or (kindIs "invalid" $value) (eq (toString $value) "") }}{{- $_ := unset $ $key }}{{- end -}}
 {{- end -}}
 {{- if kindIs "map" .capabilities -}}
 {{- include "common.requireItems" (dict "path" "securityContext capabilities.drop" "list" .capabilities.drop) -}}
 {{- if kindIs "invalid" .capabilities.drop }}{{- $_ := unset .capabilities "drop" }}{{- end -}}
-{{- else if kindIs "invalid" .capabilities -}}
+{{- else if not .capabilities -}}
 {{- $_ := unset . "capabilities" -}}
 {{- end -}}
 {{- end -}}

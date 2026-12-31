@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.ingress has a rule with the key "http"
+# Without its `-` this rule rendered as `- {}`, which allows all traffic.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: { ports: { http: { port: 80 } } } } }
