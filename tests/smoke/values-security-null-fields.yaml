@@ -1,0 +1,25 @@
+# An empty appArmorProfile, capabilities or supplementalGroupsPolicy keeps the inherited one,
+# for the pod, the container and a sidecar.
+# k8s: 1.31.0
+# want: - name: api image: ghcr.io/example/app:1.0.0 imagePullPolicy: "IfNotPresent" securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL appArmorProfile: type: RuntimeDefault
+# want: name: own image: ghcr.io/example/proxy:1.0.0 securityContext: allowPrivilegeEscalation: false appArmorProfile: type: RuntimeDefault capabilities: drop: - ALL
+# want: seccompProfile: type: RuntimeDefault supplementalGroupsPolicy: Strict appArmorProfile: localhostProfile: pod type: Localhost automountServiceAccountToken: false
+# want: securityContext: allowPrivilegeEscalation: false capabilities: drop: - ALL appArmorProfile: type: Unconfined
+# not: appArmorProfile: null
+# not: seccompProfile: type: RuntimeDefault automountServiceAccountToken
+# not: seccompProfile: type: RuntimeDefault appArmorProfile
+# not: capabilities: ""
+global:
+  image: ghcr.io/example/app:1.0.0
+  securityContext:
+    pod: { supplementalGroupsPolicy: Strict, appArmorProfile: { type: Localhost, localhostProfile: pod } }
+    container: { appArmorProfile: { type: RuntimeDefault } }
+render: [[chart.deployment, api], [chart.deployment, chosen]]
+api:
+  probes: false
+  securityContext: { pod: { supplementalGroupsPolicy: , appArmorProfile: }, container: { capabilities: "", appArmorProfile: "" } }
+  sidecars:
+    own: { image: ghcr.io/example/proxy:1.0.0, securityContext: { capabilities: "", appArmorProfile: } }
+chosen:
+  probes: false
+  securityContext: { container: { appArmorProfile: { type: Unconfined } } }

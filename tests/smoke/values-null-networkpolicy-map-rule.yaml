@@ -1,0 +1,3 @@
+# error: component 'api': networkPolicy.ingress.team has no value
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: { team: } } }
