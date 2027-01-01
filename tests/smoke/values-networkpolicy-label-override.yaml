@@ -1,0 +1,5 @@
+# error: component 'migrate': the pods do not carry the label app.kubernetes.io/name with the value its networkPolicy selects, so the policy would match none of them. Check global.extraLabels
+# The pods got the new value and the policy selected the old one, so it matched no pod.
+render: [[chart.networkpolicy, migrate]]
+global: { extraLabels: { app.kubernetes.io/name: platform } }
+jobs: { migrate: { networkPolicy: { policyTypes: [Ingress, Egress] } } }

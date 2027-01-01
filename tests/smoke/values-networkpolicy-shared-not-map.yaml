@@ -1,0 +1,4 @@
+# error: networkPolicies.ingress must be a map. Each entry is a policy under its name
+# The name of the policy is missing.
+render: [[chart.networkpolicy.shared, api]]
+networkPolicies: { ingress: [{}] }

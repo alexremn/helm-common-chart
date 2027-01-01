@@ -49,9 +49,11 @@ keys (the sorted keys a policy may have)
 */}}
 {{- define "networkPolicy.requireItems" -}}
 {{- include "networkPolicy.requireKeys" (dict "path" .path "map" .policy "keys" .keys) -}}
+{{- if not (or (kindIs "invalid" .policy.policyTypes) (kindIs "slice" .policy.policyTypes)) }}{{- fail (printf "%spolicyTypes must be a list" .path) }}{{- end -}}
 {{- range $direction := list "ingress" "egress" -}}
 {{- $rules := index $.policy $direction -}}
 {{- $peerKey := ternary "from" "to" (eq $direction "ingress") -}}
+{{- if not (or (kindIs "invalid" $rules) (kindIs "slice" $rules) (kindIs "map" $rules)) }}{{- fail (printf "%s%s must be a list of rules. To deny all %s, leave it out and %s" $.path $direction $direction (ternary "keep Ingress in policyTypes" "set policyTypes: [Ingress, Egress]" (eq $direction "ingress"))) }}{{- end -}}
 {{- include "networkPolicy.requireEntries" (dict "path" (printf "%s%s" $.path $direction) "map" $rules) -}}
 {{- if kindIs "map" $rules }}{{- $rules = values $rules }}{{- end -}}
 {{- include "common.requireItems" (dict "path" (printf "%s%s" $.path $direction) "list" $rules) -}}
@@ -170,6 +172,13 @@ Parameters: path, peer
 {{- /* Per-component NetworkPolicy. */ -}}
 {{- if and $np (ne (dig "enabled" true $np) false) }}
 {{- include "networkPolicy.requireItems" (dict "path" (printf "component '%s': networkPolicy." $cmp) "policy" $np "keys" (list "annotations" "egress" "enabled" "ingress" "policyTypes")) }}
+{{- if and (kindIs "map" .Values.networkPolicies) (not (kindIs "invalid" (index .Values.networkPolicies $cmp))) }}
+{{- fail (printf "component '%s': networkPolicies.%s has the same name as the component's own policy, so one would replace the other. Rename the entry" $cmp $cmp) }}
+{{- end }}
+{{- $podLabels := include "common.labels.pod" $labelCtx | fromYaml }}
+{{- range $key, $value := include "common.labels.matchLabels" $labelCtx | fromYaml }}
+{{- if ne $value (index $podLabels $key) }}{{- fail (printf "component '%s': the pods do not carry the label %s with the value its networkPolicy selects, so the policy would match none of them. Check global.extraLabels: leave the label out there, or on a new install set it in global.selectorLabels" $cmp $key) }}{{- end }}
+{{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -242,6 +251,7 @@ resources are not stamped with a component they don't own.
 {{- include "networkPolicy.requireName" (dict "path" "" "map" $values "key" "networkPolicies" "names" (list "networkpolicies")) }}
 {{- range $name, $spec := dig "networkPolicies" dict $values }}
 {{- if kindIs "invalid" $spec }}{{ continue }}{{- end }}
+{{- if not (kindIs "map" $spec) }}{{- fail (printf "networkPolicies.%s must be a map. Each entry is a policy under its name" $name) }}{{- end }}
 {{- include "networkPolicy.requireItems" (dict "path" (printf "networkPolicies.%s: " $name) "policy" $spec "keys" (list "annotations" "egress" "ingress" "labels" "podSelector" "policyTypes")) }}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: " $name) "map" $spec "keys" (list "podSelector")) }}
 {{- include "networkPolicy.requireKeys" (dict "path" (printf "networkPolicies.%s: podSelector." $name) "map" $spec.podSelector "keys" (list "matchExpressions" "matchLabels")) }}
