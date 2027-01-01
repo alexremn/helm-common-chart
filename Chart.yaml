@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.10"
+version: "2.11.11"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,9 +30,13 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "securityContext capabilities.drop that is not a list, or has an empty name in it, fails the render. An empty name replaced the inherited ALL."
+      description: "chart.all fails when two workloads, or two entries of jobs, cronjobs or scaledJobs, get the same name, such as web_api and web.api. Both rendered, so one could replace the other, its securityContext included. Rename one of the two."
+    - kind: security
+      description: "chart.all fails when two components whose keys differ but give one name, such as web_api and jobs.web.api, or cronjobs.web and jobs.Web, both render a ServiceAccount, Role or ClusterRole of that name. One could end up with the permissions of the other. Rename one of the two."
+    - kind: security
+      description: "securityContext capabilities.drop with an entry that is not a capability name, such as a blank string, fails the render. It replaced the inherited ALL."
     - kind: fixed
-      description: "chart.all fails when a component key has a dash and another component has the same key with an underscore, such as web-api next to web_api. The first one rendered with the values of the other, or with none, so a workload could lose its networkPolicy. Rename one of the two."
+      description: "With chart.all, the error for a component key with a dash no longer suggests adding an empty key, which only works with the single entrypoints."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
