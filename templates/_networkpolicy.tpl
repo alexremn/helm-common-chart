@@ -42,14 +42,13 @@ Fail on a rule, peer or port without a value, and on a rule whose from, to,
 ports or port number has no value: Kubernetes reads each as "allow all". Leave
 the key out to allow all on purpose. A rule with any other key fails too: it
 lacks its `-` or has a typo, and dropping the key would widen the policy. So
-does a policy with a key that is not in `keys`.
+does a policy with a key that is not in `keys`, and one with rules for a
+direction that its policyTypes leaves out.
 Parameters: path (prefix of the message), policy (map with ingress/egress),
 keys (the sorted keys a policy may have)
 */}}
 {{- define "networkPolicy.requireItems" -}}
-{{- range $key := keys .policy | sortAlpha -}}
-{{- if not (has $key $.keys) }}{{- fail (printf "%s%s is not a valid key. Use %s or %s" $.path $key (initial $.keys | join ", ") (last $.keys)) }}{{- end -}}
-{{- end -}}
+{{- include "networkPolicy.requireKeys" (dict "path" .path "map" .policy "keys" .keys) -}}
 {{- range $direction := list "ingress" "egress" -}}
 {{- $rules := index $.policy $direction -}}
 {{- $peerKey := ternary "from" "to" (eq $direction "ingress") -}}
@@ -57,6 +56,7 @@ keys (the sorted keys a policy may have)
 {{- if kindIs "map" $rules }}{{- $rules = values $rules }}{{- end -}}
 {{- include "common.requireItems" (dict "path" (printf "%s%s" $.path $direction) "list" $rules) -}}
 {{- if kindIs "slice" $rules -}}
+{{- $allowsAll := false -}}
 {{- range $rule := $rules -}}
 {{- if not (kindIs "map" $rule) }}{{- fail (printf "%s%s has a rule that is not a map with %s or ports. Check for a missing `-`" $.path $direction $peerKey) }}{{- end -}}
 {{- range $key := keys (omit $rule $peerKey "ports") | sortAlpha }}{{- fail (printf "%s%s has a rule with the key %q. It takes only %s and ports: check for a missing `-` or a typo" $.path $direction $key $peerKey) }}{{- end -}}
@@ -75,10 +75,38 @@ keys (the sorted keys a policy may have)
 {{- end -}}
 {{- range $port := $rule.ports -}}
 {{- if and (kindIs "map" $port) (not (hasKey $port "port")) (omit $port "protocol") }}{{- fail (printf "%s%s ports has an entry without `port`, which allows every port. Check for a typo" $.path $direction) }}{{- end -}}
+{{- if kindIs "map" $port }}{{- range $key := keys (omit $port "port" "protocol" "endPort") | sortAlpha }}{{- fail (printf "%s%s ports has an entry with the key %q. It takes only port, protocol and endPort: check for a typo" $.path $direction $key) }}{{- end }}{{- end -}}
 {{- if and (kindIs "map" $port) (hasKey $port "port") (kindIs "invalid" $port.port) }}{{- fail (printf "%s%s port has no value, which allows every port. Fill it in, or leave the key out to allow all" $.path $direction) }}{{- end -}}
 {{- end -}}
+{{- if not (or (index $rule $peerKey) $rule.ports) }}{{- $allowsAll = true }}{{- end -}}
+{{- end -}}
+{{- /* A rule that allows all means the same when it is ignored. */ -}}
+{{- $types := $.policy.policyTypes -}}
+{{- if and $rules $types (kindIs "slice" $types) (not (has (title $direction) $types)) (not $allowsAll) }}{{- fail (printf "%spolicyTypes has no %s, so Kubernetes ignores the %s rules and this policy does not restrict %s. Add %s, or remove the rules" $.path (title $direction) $direction $direction (title $direction)) }}{{- end -}}
 {{- end -}}
 {{- end -}}
+{{- end -}}
+
+{{/*
+Fail on a key that is not in `keys`.
+Parameters: path (prefix of the message), map, keys (sorted, at least two)
+*/}}
+{{- define "networkPolicy.requireKeys" -}}
+{{- if kindIs "map" .map -}}
+{{- range $key := keys .map | sortAlpha -}}
+{{- if not (has $key $.keys) }}{{- fail (printf "%s%s is not a valid key. Use %s or %s" $.path $key (initial $.keys | join ", ") (last $.keys)) }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Fail on a misspelled networkPolicy or networkPolicies: no policy would render.
+Parameters: path (prefix of the message), map, key (the right spelling),
+names (lowercase spellings to look for)
+*/}}
+{{- define "networkPolicy.requireName" -}}
+{{- range $key := keys .map | sortAlpha -}}
+{{- if and (ne $key $.key) (has (lower $key) $.names) }}{{- fail (printf "%s%s is not a valid key. Use %s" $.path $key $.key) }}{{- end -}}
 {{- end -}}
 {{- end -}}
 
@@ -108,13 +136,16 @@ Parameters: path (prefix of the message), map, keys
 {{- end -}}
 
 {{/*
-Check one from/to entry with networkPolicy.requireValues.
+Check one from/to entry with networkPolicy.requireKeys and requireValues.
 Parameters: path, peer
 */}}
 {{- define "networkPolicy.requirePeer" -}}
 {{- if kindIs "map" .peer -}}
+{{- include "networkPolicy.requireKeys" (dict "path" (printf "%s " .path) "map" .peer "keys" (list "ipBlock" "namespaceSelector" "podSelector")) -}}
+{{- include "networkPolicy.requireKeys" (dict "path" (printf "%s ipBlock." .path) "map" .peer.ipBlock "keys" (list "cidr" "except")) -}}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "%s " .path) "map" .peer "keys" (list "podSelector")) -}}
 {{- range $key := list "podSelector" "namespaceSelector" -}}
+{{- include "networkPolicy.requireKeys" (dict "path" (printf "%s %s." $.path $key) "map" (index $.peer $key) "keys" (list "matchExpressions" "matchLabels")) -}}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "%s %s." $.path $key) "map" (index $.peer $key) "keys" (list "matchLabels" "matchExpressions")) -}}
 {{- end -}}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "%s ipBlock." .path) "map" .peer.ipBlock "keys" (list "except")) -}}
@@ -132,6 +163,7 @@ Parameters: path, peer
 {{- $cmp := include "common.componentName" . | trim }}
 {{- $env := include "common.environment" . | trim }}
 {{- $componentValues := include "common.component.values" . | fromYaml }}
+{{- include "networkPolicy.requireName" (dict "path" (printf "component '%s': " $cmp) "map" $componentValues "key" "networkPolicy" "names" (list "networkpolicy" "networkpolicies")) }}
 {{- $np := $componentValues.networkPolicy | default dict }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
 
@@ -207,10 +239,12 @@ resources are not stamped with a component they don't own.
 {{- $env := include "common.environment" . | trim }}
 {{- $values := omit (default dict .Values) -}}
 {{- $topLabelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart -}}
+{{- include "networkPolicy.requireName" (dict "path" "" "map" $values "key" "networkPolicies" "names" (list "networkpolicies")) }}
 {{- range $name, $spec := dig "networkPolicies" dict $values }}
 {{- if kindIs "invalid" $spec }}{{ continue }}{{- end }}
 {{- include "networkPolicy.requireItems" (dict "path" (printf "networkPolicies.%s: " $name) "policy" $spec "keys" (list "annotations" "egress" "ingress" "labels" "podSelector" "policyTypes")) }}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: " $name) "map" $spec "keys" (list "podSelector")) }}
+{{- include "networkPolicy.requireKeys" (dict "path" (printf "networkPolicies.%s: podSelector." $name) "map" $spec.podSelector "keys" (list "matchExpressions" "matchLabels")) }}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: podSelector." $name) "map" $spec.podSelector "keys" (list "matchLabels" "matchExpressions")) }}
 ---
 apiVersion: networking.k8s.io/v1

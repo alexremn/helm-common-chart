@@ -1,0 +1,12 @@
+# A rule that allows all means the same with or without its direction in
+# policyTypes, so it still renders. A port entry may have port, protocol and endPort.
+# want: policyTypes: - Ingress ingress: - ports: - protocol: UDP port: 8000 endPort: 8010 egress: - {}
+# want: ingress: - from: [] podSelector: {} policyTypes: - Egress
+render: [[chart.networkpolicy, api], [chart.networkpolicy.component, db]]
+api:
+  networkPolicy:
+    policyTypes: [Ingress]
+    ingress: [{ ports: [{ port: 8000, protocol: UDP, endPort: 8010 }] }]
+    egress: [{}]
+db: { networkPolicy: { policyTypes: [Ingress], egress: [{ to: [], ports: [] }] } }
+networkPolicies: { edge: { podSelector: {}, policyTypes: [Egress], ingress: [{ from: [] }] } }

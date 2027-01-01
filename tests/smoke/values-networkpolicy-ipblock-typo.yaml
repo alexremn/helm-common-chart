@@ -1,0 +1,3 @@
+# error: component 'api': networkPolicy.egress to ipBlock.exept is not a valid key. Use cidr or except
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { egress: [{ to: [{ ipBlock: { cidr: 10.0.0.0/8, exept: [10.1.0.0/16] } }] }] } }

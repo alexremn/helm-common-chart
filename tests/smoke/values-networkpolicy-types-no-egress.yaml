@@ -1,0 +1,3 @@
+# error: component 'api': networkPolicy.policyTypes has no Egress, so Kubernetes ignores the egress rules and this policy does not restrict egress
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { policyTypes: [Ingress], egress: [{ to: [{ ipBlock: { cidr: 10.0.0.0/8 } }] }] } }

@@ -83,6 +83,7 @@ be rendered twice.
 {{- $conf = default dict $conf }}
 {{- if ne (toString $conf.enabled) "false" }}
 {{- $ctx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "Files" $.Files "cmp" $key "omitDisabled" true }}
+{{- include "networkPolicy.requireName" (dict "path" (printf "%s.%s: " $holder $key) "map" $conf "key" "networkPolicy" "names" (list "networkpolicy" "networkpolicies")) }}
 {{- /* Components of the same name share one identity, that of the first (common.component.values). */}}
 {{- $identityKeys := list "serviceAccount" "rbac" "rbacCluster" "networkPolicy" }}
 {{- $own := dict }}
