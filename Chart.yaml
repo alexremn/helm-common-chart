@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.5"
+version: "2.11.6"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,11 +30,7 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "A network policy rule with a key other than ports and from (ingress) or to (egress) fails the render, and so does a port entry with a typo instead of port. The key was dropped in a component's policy, which widened the rule: written without its dash, a rule could allow all traffic. An explicit {} still does. Remove extra keys such as name or description from rules."
-    - kind: security
-      description: "An empty appArmorProfile, supplementalGroupsPolicy or capabilities (an empty string) in a securityContext keeps what it inherits instead of removing it."
-    - kind: fixed
-      description: "The error for an empty network policy rule or port given as a map names the key instead of a stray dash."
+      description: "An unknown key in a component's networkPolicy or in a networkPolicies entry fails the render. In a component's policy it was ignored, so a typo such as egres or policyType left that direction unrestricted. Remove extra keys: podSelector, labels and name never had an effect there."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
