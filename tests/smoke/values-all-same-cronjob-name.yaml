@@ -1,0 +1,7 @@
+# error: cronjobs.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb: renders under the name "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", as cronjobs.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa does
+# CronJob names are cut at 52 characters.
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+cronjobs:
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa: { schedule: "0 1 * * *" }
+  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb: { schedule: "0 2 * * *" }

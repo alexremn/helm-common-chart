@@ -1,0 +1,5 @@
+# error: securityContext capabilities.drop must be a list of capability names, such as [ALL]
+# The blank name replaced the inherited ALL.
+render: [[chart.job, task]]
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+jobs: { task: { securityContext: { container: { capabilities: { drop: [" "] } } } } }

@@ -1,0 +1,6 @@
+# error: web_api: renders under the name "web-api", as web.api does, so one would replace the other
+# Names are lowercased, and `.` and `_` become `-`.
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+web_api: { workloadKind: Deployment, probes: false, securityContext: { container: { runAsUser: 7 } } }
+web.api: { workloadKind: Deployment, probes: false }

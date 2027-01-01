@@ -249,8 +249,10 @@ it. Writes into its argument: pass a deepCopy.
 {{- $drop := .capabilities.drop -}}
 {{- if or (kindIs "invalid" $drop) (eq (toString $drop) "") -}}
 {{- $_ := unset .capabilities "drop" -}}
-{{- else if or (not (kindIs "slice" $drop)) (has "" $drop) -}}
-{{- fail "securityContext capabilities.drop must be a list of capability names, such as [ALL]" -}}
+{{- else -}}
+{{- $valid := kindIs "slice" $drop -}}
+{{- range ternary $drop list $valid }}{{- if not (and (kindIs "string" .) (regexMatch "^[A-Za-z_]+$" (toString .))) }}{{- $valid = false }}{{- end }}{{- end -}}
+{{- if not $valid }}{{- fail "securityContext capabilities.drop must be a list of capability names, such as [ALL]" }}{{- end -}}
 {{- end -}}
 {{- else if not .capabilities -}}
 {{- $_ := unset . "capabilities" -}}
