@@ -1,0 +1,7 @@
+# The values of a subchart are not a component, even when its name reads like one.
+# want: kind: NetworkPolicy metadata: name: redis
+# want: policyTypes: - Ingress - Egress
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+Redis: { networkPolicy: { enabled: true } }
+jobs: { redis: { networkPolicy: { policyTypes: [Ingress, Egress] } } }

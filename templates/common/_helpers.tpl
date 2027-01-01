@@ -246,7 +246,7 @@ it. Writes into its argument: pass a deepCopy.
 {{- end -}}
 {{- if kindIs "map" .capabilities -}}
 {{- include "common.requireItems" (dict "path" "securityContext capabilities.drop" "list" .capabilities.drop) -}}
-{{- if kindIs "invalid" .capabilities.drop }}{{- $_ := unset .capabilities "drop" }}{{- end -}}
+{{- if or (kindIs "invalid" .capabilities.drop) (eq (toString .capabilities.drop) "") }}{{- $_ := unset .capabilities "drop" }}{{- end -}}
 {{- else if not .capabilities -}}
 {{- $_ := unset . "capabilities" -}}
 {{- end -}}
