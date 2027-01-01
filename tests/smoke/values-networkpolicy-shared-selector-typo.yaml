@@ -1,0 +1,3 @@
+# error: networkPolicies.edge: podSelector.matchLabel is not a valid key. Use matchExpressions or matchLabels
+render: [[chart.networkpolicy.shared, api]]
+networkPolicies: { edge: { podSelector: { matchLabel: { app: db } }, ingress: [{ ports: [{ port: 80 }] }] } }

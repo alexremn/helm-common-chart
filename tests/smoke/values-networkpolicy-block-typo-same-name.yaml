@@ -1,0 +1,6 @@
+# error: jobs.web: networkpolicy is not a valid key. Use networkPolicy
+# The policy of two components with one name is read from the first of them.
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+web: { workloadKind: Deployment, probes: false }
+jobs: { web: { networkpolicy: { policyTypes: [Ingress, Egress] } } }

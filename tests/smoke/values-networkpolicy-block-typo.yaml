@@ -1,0 +1,4 @@
+# error: component 'api': networkpolicy is not a valid key. Use networkPolicy
+# The block was ignored, so the component had no policy at all.
+render: [[chart.networkpolicy, api]]
+api: { networkpolicy: { policyTypes: [Ingress, Egress] } }

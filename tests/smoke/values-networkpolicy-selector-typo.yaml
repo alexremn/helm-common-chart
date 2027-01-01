@@ -1,0 +1,3 @@
+# error: component 'api': networkPolicy.ingress from namespaceSelector.matchLabel is not a valid key. Use matchExpressions or matchLabels
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{ from: [{ namespaceSelector: { matchLabel: { team: a } } }] }] } }

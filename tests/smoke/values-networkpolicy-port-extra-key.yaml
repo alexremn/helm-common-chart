@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.ingress ports has an entry with the key "protocl". It takes only port, protocol and endPort
+# The typo was ignored, which opened TCP 53 instead of UDP 53.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{ ports: [{ port: 53, protocl: UDP }] }] } }
