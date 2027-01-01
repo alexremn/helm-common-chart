@@ -1,6 +1,6 @@
-# error: component 'web-api': the networkPolicy of web-api would be ignored or replaced, because another component has the same name
-# Both names read the values of `web_api`, so its policy rendered twice and the other one never.
+# error: web-api: its values are read from the key "web_api", which the values also have
+# It rendered with the values of `web_api`, so its policy was lost.
 renderAll: true
 global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
 web-api: { workloadKind: Deployment, probes: false, networkPolicy: { policyTypes: [Ingress, Egress] } }
-web_api: { workloadKind: Deployment, probes: false, networkPolicy: { ingress: [{}] } }
+web_api: { workloadKind: Deployment, probes: false }
