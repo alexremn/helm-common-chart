@@ -1,0 +1,6 @@
+# error: jobs.db-migrate: its values are read from the key "db_migrate", which the values also have
+# The job rendered without any of its own values.
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+db_migrate: { workloadKind: Deployment, probes: false }
+jobs: { db-migrate: { backoffLimit: 3 } }

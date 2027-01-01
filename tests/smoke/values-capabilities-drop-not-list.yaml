@@ -1,0 +1,4 @@
+# error: securityContext capabilities.drop must be a list of capability names, such as [ALL]
+render: [[chart.job, task]]
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+jobs: { task: { sidecars: { logger: { image: ghcr.io/example/logger:1.0.0, securityContext: { capabilities: { drop: false } } } } } }

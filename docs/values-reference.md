@@ -28,7 +28,7 @@ An empty item in a list (a stray `-`) fails the render with a message that names
 - every entry of `jobs`, `cronjobs` and `scaledJobs`;
 - the shared maps (`configs`, `secrets`, `nativeSecrets`, `prometheusRules`, `priorityClasses`, `triggerAuthentications`, `networkPolicies`, `rbac`), once, labelled as component `shared`.
 
-`enabled: false` on a component leaves all of it out. A top-level map without a `workloadKind` is not rendered. When a job has the name of another component, `serviceAccount`, `rbac` and `networkPolicy` are read from the first of the two. The policy covers the pods of both. The job runs as the ServiceAccount only if it declares the same block; a different one fails the render. Do not call other `chart.*` entrypoints next to it: their objects would be rendered twice. See [`examples/values.all.yaml`](../examples/values.all.yaml).
+`enabled: false` on a component leaves all of it out. A top-level map without a `workloadKind` is not rendered. Write component keys with `_` rather than `-`: values are read from that form, so `web-api` fails the render, also next to a `web_api` (2.11.10). When a job has the name of another component, `serviceAccount`, `rbac` and `networkPolicy` are read from the first of the two. The policy covers the pods of both. The job runs as the ServiceAccount only if it declares the same block; a different one fails the render. Do not call other `chart.*` entrypoints next to it: their objects would be rendered twice. See [`examples/values.all.yaml`](../examples/values.all.yaml).
 
 ## Workload
 
@@ -610,7 +610,7 @@ runtime profile — any profile can run with any posture. Selected chart-wide vi
 
 Both postures are overridable per-scope by `global.securityContext.<scope>` and
 `<cmp>.securityContext.<scope>` (layered after the posture, last wins). An empty
-`capabilities:` or `capabilities.drop:` keeps what it inherits, `add` included (2.11.2), and so does `drop: ""` (2.11.9);
+`capabilities:` or `capabilities.drop:` keeps what it inherits, `add` included (2.11.2), and so does `drop: ""` (2.11.9). A `drop:` that is not a list, or has an empty name in it, fails the render (2.11.10);
 `drop: []` or `add: []` clears a list on purpose. An empty `allowPrivilegeEscalation:`
 keeps what it inherits as well (2.11.3), and so do `readOnlyRootFilesystem:`, `runAsNonRoot:`,
 `seccompProfile:` and `seccompType:` (2.11.4), `appArmorProfile:` and `supplementalGroupsPolicy:` (2.11.5), a weaker value set globally included. Kubernetes rejects `privileged: true` next to

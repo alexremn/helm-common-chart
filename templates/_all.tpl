@@ -38,6 +38,7 @@ be rendered twice.
 {{- fail (printf "%s.workloadKind %q is unknown. Valid values: %s" $key $kind (join ", " $kinds)) }}
 {{- end }}
 {{- $ctx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "Files" $.Files "cmp" $key "omitDisabled" true }}
+{{- include "chart.all.requireKey" (dict "ctx" $ctx "path" $key) }}
 {{- $identities = append $identities $key }}
 {{ include "chart.all.identity" (dict "ctx" $ctx "component" $conf) }}
 {{- if not $.Values.configs }}
@@ -83,6 +84,7 @@ be rendered twice.
 {{- $conf = default dict $conf }}
 {{- if ne (toString $conf.enabled) "false" }}
 {{- $ctx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "Files" $.Files "cmp" $key "omitDisabled" true }}
+{{- include "chart.all.requireKey" (dict "ctx" $ctx "path" (printf "%s.%s" $holder $key)) }}
 {{- include "networkPolicy.requireName" (dict "path" (printf "%s.%s: " $holder $key) "map" $conf "key" "networkPolicy" "names" (list "networkpolicy" "networkpolicies")) }}
 {{- /* Components of the same name share one identity, that of the first (common.component.values). */}}
 {{- $identityKeys := list "serviceAccount" "rbac" "rbacCluster" "networkPolicy" }}
@@ -105,6 +107,19 @@ be rendered twice.
 {{- end }}
 {{- end }}
 {{- end }}
+{{- end -}}
+
+{{/*
+Values are read from the "_" form of a key. common.componentName fails when only
+the "-" form exists; when another component has the "_" form, this one would
+render with the values of that one, or with none.
+*/}}
+{{- define "chart.all.requireKey" -}}
+{{- $key := include "common.cmp.valuesKey" .ctx.cmp -}}
+{{- if ne $key .ctx.cmp -}}
+{{- $_ := include "common.componentName" .ctx -}}
+{{- fail (printf "%s: its values are read from the key %q, which the values also have. Rename one of the two" .path $key) -}}
+{{- end -}}
 {{- end -}}
 
 {{/*
