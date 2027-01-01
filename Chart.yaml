@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.6"
+version: "2.11.7"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,7 +30,13 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "An unknown key in a component's networkPolicy or in a networkPolicies entry fails the render. In a component's policy it was ignored, so a typo such as egres or policyType left that direction unrestricted. Remove extra keys: podSelector, labels and name never had an effect there."
+      description: "Rules for a direction that policyTypes leaves out fail the render, in a component's networkPolicy and in networkPolicies entries. Kubernetes ignores such rules, so the policy does not restrict that direction. Rules that allow all still render."
+    - kind: security
+      description: "A network policy port entry takes only port, protocol and endPort. In a component's policy any other key was dropped, so a misspelled protocol opened the TCP port."
+    - kind: security
+      description: "An unknown key in a network policy peer, its selectors or ipBlock, such as matchLabel or exept, fails the render. Kubernetes may drop such a key and allow more than the policy says."
+    - kind: security
+      description: "A component's networkPolicy block named in the wrong case, such as networkpolicy, or networkPolicies fails the render, and so does a top-level networkPolicies in the wrong case. They rendered no policy at all."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
