@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.9"
+version: "2.11.10"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,13 +30,9 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "A networkPolicy that is ignored because another component of the same name is read first, such as a top-level map before a job, fails the render with the single entrypoints too, as chart.all already did. Rename one of the two."
-    - kind: security
-      description: "Two components that get the same name, such as web and a job Web, fail the render when both have a networkPolicy. Both policies rendered under one name, so one could replace the other."
-    - kind: security
-      description: "A network policy port entry with only an empty protocol fails the render. It opened every TCP port."
+      description: "securityContext capabilities.drop that is not a list, or has an empty name in it, fails the render. An empty name replaced the inherited ALL."
     - kind: fixed
-      description: "An empty string in securityContext capabilities.drop keeps the inherited list. It rendered as an invalid value."
+      description: "chart.all fails when a component key has a dash and another component has the same key with an underscore, such as web-api next to web_api. The first one rendered with the values of the other, or with none, so a workload could lose its networkPolicy. Rename one of the two."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
