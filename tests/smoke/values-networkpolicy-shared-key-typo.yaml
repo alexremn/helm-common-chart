@@ -1,0 +1,3 @@
+# error: networkPolicies.deny: policyType is not a valid key. Use annotations, egress, ingress, labels, podSelector or policyTypes
+render: [[chart.networkpolicy.shared, api]]
+networkPolicies: { deny: { podSelector: {}, policyType: [Ingress, Egress] } }

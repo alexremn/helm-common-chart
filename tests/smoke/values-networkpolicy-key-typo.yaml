@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.egres is not a valid key. Use annotations, egress, enabled, ingress or policyTypes
+# The typo was ignored, which left egress unrestricted.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{}], egres: [{ to: [{ ipBlock: { cidr: 10.0.0.0/8 } }] }] } }

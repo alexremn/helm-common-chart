@@ -41,10 +41,15 @@ pass through.
 Fail on a rule, peer or port without a value, and on a rule whose from, to,
 ports or port number has no value: Kubernetes reads each as "allow all". Leave
 the key out to allow all on purpose. A rule with any other key fails too: it
-lacks its `-` or has a typo, and dropping the key would widen the policy.
-Parameters: path (prefix of the message), policy (map with ingress/egress)
+lacks its `-` or has a typo, and dropping the key would widen the policy. So
+does a policy with a key that is not in `keys`.
+Parameters: path (prefix of the message), policy (map with ingress/egress),
+keys (the sorted keys a policy may have)
 */}}
 {{- define "networkPolicy.requireItems" -}}
+{{- range $key := keys .policy | sortAlpha -}}
+{{- if not (has $key $.keys) }}{{- fail (printf "%s%s is not a valid key. Use %s or %s" $.path $key (initial $.keys | join ", ") (last $.keys)) }}{{- end -}}
+{{- end -}}
 {{- range $direction := list "ingress" "egress" -}}
 {{- $rules := index $.policy $direction -}}
 {{- $peerKey := ternary "from" "to" (eq $direction "ingress") -}}
@@ -132,7 +137,7 @@ Parameters: path, peer
 
 {{- /* Per-component NetworkPolicy. */ -}}
 {{- if and $np (ne (dig "enabled" true $np) false) }}
-{{- include "networkPolicy.requireItems" (dict "path" (printf "component '%s': networkPolicy." $cmp) "policy" $np) }}
+{{- include "networkPolicy.requireItems" (dict "path" (printf "component '%s': networkPolicy." $cmp) "policy" $np "keys" (list "annotations" "egress" "enabled" "ingress" "policyTypes")) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -204,7 +209,7 @@ resources are not stamped with a component they don't own.
 {{- $topLabelCtx := dict "svc" $svc "cmp" "" "env" $env "Values" .Values "Release" .Release "Chart" .Chart -}}
 {{- range $name, $spec := dig "networkPolicies" dict $values }}
 {{- if kindIs "invalid" $spec }}{{ continue }}{{- end }}
-{{- include "networkPolicy.requireItems" (dict "path" (printf "networkPolicies.%s: " $name) "policy" $spec) }}
+{{- include "networkPolicy.requireItems" (dict "path" (printf "networkPolicies.%s: " $name) "policy" $spec "keys" (list "annotations" "egress" "ingress" "labels" "podSelector" "policyTypes")) }}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: " $name) "map" $spec "keys" (list "podSelector")) }}
 {{- include "networkPolicy.requireValues" (dict "path" (printf "networkPolicies.%s: podSelector." $name) "map" $spec.podSelector "keys" (list "matchLabels" "matchExpressions")) }}
 ---
