@@ -2,7 +2,7 @@ apiVersion: v2
 name: common
 description: Library Helm chart providing reusable templates for Kubernetes workloads, services, autoscaling, and observability.
 type: library
-version: "2.11.8"
+version: "2.11.9"
 kubeVersion: ">=1.24-0"
 home: https://github.com/alexremn/helm-common-chart
 sources:
@@ -30,11 +30,13 @@ annotations:
       url: https://github.com/alexremn/helm-common-chart/blob/main/docs/values-reference.md
   artifacthub.io/changes: |
     - kind: security
-      description: "global.extraLabels that overrides a label a component's network policy selects (app.kubernetes.io/name, component or instance) fails the render. The policy of a job, cronjob or scaled job matched no pod. Leave the label out, or on a new install set it in global.selectorLabels (selectors are immutable)."
+      description: "A networkPolicy that is ignored because another component of the same name is read first, such as a top-level map before a job, fails the render with the single entrypoints too, as chart.all already did. Rename one of the two."
     - kind: security
-      description: "A networkPolicies entry with the name of a component that has its own networkPolicy fails the render. Both rendered under one name, so one could replace the other. Rename the entry."
+      description: "Two components that get the same name, such as web and a job Web, fail the render when both have a networkPolicy. Both policies rendered under one name, so one could replace the other."
     - kind: security
-      description: "A network policy's ingress or egress that is not a list or map of rules, such as egress: false, fails the render, and so does a policyTypes that is not a list. In a component's policy false, 0 or an empty string counted as unset, which could leave egress unrestricted. To deny all egress, remove the key and set policyTypes: [Ingress, Egress]; to deny all ingress, remove the key and keep Ingress in policyTypes."
+      description: "A network policy port entry with only an empty protocol fails the render. It opened every TCP port."
+    - kind: fixed
+      description: "An empty string in securityContext capabilities.drop keeps the inherited list. It rendered as an invalid value."
   artifacthub.io/signKey: |
     fingerprint: keyless
     url: https://github.com/alexremn/helm-common-chart/blob/main/SECURITY.md#verification
