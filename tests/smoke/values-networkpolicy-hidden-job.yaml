@@ -1,0 +1,5 @@
+# error: component 'migrate': the networkPolicy of jobs.migrate would be ignored or replaced, because another component has the same name
+# The values are read from the top-level map, so the job's policy was not rendered.
+render: [[chart.networkpolicy, migrate]]
+migrate: { someSetting: true }
+jobs: { migrate: { networkPolicy: { policyTypes: [Ingress, Egress] } } }

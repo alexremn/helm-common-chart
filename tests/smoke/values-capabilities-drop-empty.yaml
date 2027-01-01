@@ -1,0 +1,6 @@
+# An empty `drop` inherits the chart's default, as one without a value does.
+# want: capabilities: drop: - ALL
+# not: drop: ""
+render: [[chart.job, task]]
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+jobs: { task: { securityContext: { container: { capabilities: { drop: "" } } } } }

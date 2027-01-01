@@ -1,0 +1,6 @@
+# error: component 'web': the networkPolicy of jobs.Web would be ignored or replaced, because another component has the same name
+# Names are lowercased, so both policies rendered as `web`.
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+web: { workloadKind: Deployment, probes: false, networkPolicy: { policyTypes: [Ingress, Egress] } }
+jobs: { Web: { networkPolicy: { ingress: [{}] } } }

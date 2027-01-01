@@ -1,0 +1,16 @@
+# A component and a job of one name may share a policy: it covers the pods of both.
+# A disabled component and a policy with `enabled: false` do not count.
+# The values of a subchart `my-app` are not those of the component `my_app`.
+# want: kind: NetworkPolicy metadata: name: my-app
+# want: kind: NetworkPolicy metadata: name: sync
+# want: kind: NetworkPolicy metadata: name: load
+render: [[chart.networkpolicy, sync], [chart.networkpolicy, load], [chart.networkpolicy, my_app]]
+my-app: { networkPolicy: { enabled: true } }
+sync: { networkPolicy: { ingress: [{ ports: [{ port: 80 }] }] } }
+load: { networkPolicy: { policyTypes: [Ingress, Egress] } }
+jobs:
+  my_app: { networkPolicy: { policyTypes: [Ingress, Egress] } }
+  sync: { networkPolicy: { ingress: [{ ports: [{ port: 80 }] }] } }
+  Load: { enabled: false, networkPolicy: { ingress: [{}] } }
+cronjobs:
+  load: { schedule: "0 3 * * *", networkPolicy: { enabled: false, ingress: [{}] } }

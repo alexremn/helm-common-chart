@@ -1,0 +1,3 @@
+# error: component 'api': networkPolicy.ingress ports has an entry without `port`, which allows every port
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{ ports: [{ protocol: "" }] }] } }

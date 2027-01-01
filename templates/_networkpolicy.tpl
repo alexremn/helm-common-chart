@@ -76,7 +76,7 @@ keys (the sorted keys a policy may have)
 {{- end -}}
 {{- end -}}
 {{- range $port := $rule.ports -}}
-{{- if and (kindIs "map" $port) (not (hasKey $port "port")) (omit $port "protocol") }}{{- fail (printf "%s%s ports has an entry without `port`, which allows every port. Check for a typo" $.path $direction) }}{{- end -}}
+{{- if and (kindIs "map" $port) (not (hasKey $port "port")) (or (omit $port "protocol") (and $port (not $port.protocol))) }}{{- fail (printf "%s%s ports has an entry without `port`, which allows every port. Check for a typo" $.path $direction) }}{{- end -}}
 {{- if kindIs "map" $port }}{{- range $key := keys (omit $port "port" "protocol" "endPort") | sortAlpha }}{{- fail (printf "%s%s ports has an entry with the key %q. It takes only port, protocol and endPort: check for a typo" $.path $direction $key) }}{{- end }}{{- end -}}
 {{- if and (kindIs "map" $port) (hasKey $port "port") (kindIs "invalid" $port.port) }}{{- fail (printf "%s%s port has no value, which allows every port. Fill it in, or leave the key out to allow all" $.path $direction) }}{{- end -}}
 {{- end -}}
@@ -154,6 +154,32 @@ Parameters: path, peer
 {{- end -}}
 {{- end -}}
 
+{{/*
+Fail when another component of the same name has a networkPolicy: under the same
+key only the first component's is read (chart.all checks that itself), and under
+another key, such as `Web` next to `web`, both render under one name.
+Parameters: root, cmp (the rendered name), policy (the component's own)
+*/}}
+{{- define "networkPolicy.requireOwnName" -}}
+{{- $own := include "common.cmp.valuesKey" .root.cmp -}}
+{{- $active := and .policy (ne (dig "enabled" true .policy) false) -}}
+{{- range $holder := list "" "cronjobs" "jobs" "scaledJobs" -}}
+{{- $components := ternary $.root.Values (index $.root.Values $holder) (eq $holder "") -}}
+{{- range $key, $conf := ternary $components dict (kindIs "map" $components) -}}
+{{- if and (kindIs "map" $conf) (ne (toString $conf.enabled) "false") -}}
+{{- /* A top-level map can be the values of a subchart: `my-app` is never read as a component, and chart.all needs a workloadKind. */ -}}
+{{- $isComponent := or $holder $conf.workloadKind (not (or $.root.omitDisabled (contains "-" $key))) -}}
+{{- $other := $conf.networkPolicy -}}
+{{- if and $isComponent (kindIs "map" $other) $other (eq (include "common.componentName" (dict "cmp" $key)) $.cmp) -}}
+{{- $clash := and $active (ne $key $own) -}}
+{{- if and (eq (include "common.cmp.valuesKey" $key) $own) (not $.root.omitDisabled) }}{{- $clash = ne (toYaml $other | fromYaml | toJson) (toJson $.policy) }}{{- end -}}
+{{- if and $clash (ne (dig "enabled" true $other) false) }}{{- fail (printf "component '%s': the networkPolicy of %s would be ignored or replaced, because another component has the same name. Rename one of the two" $.cmp (list $holder $key | compact | join ".")) }}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "chart.networkpolicy" }}
 {{- include "chart.networkpolicy.component" . }}
 {{- include "chart.networkpolicy.shared" . }}
@@ -168,6 +194,8 @@ Parameters: path, peer
 {{- include "networkPolicy.requireName" (dict "path" (printf "component '%s': " $cmp) "map" $componentValues "key" "networkPolicy" "names" (list "networkpolicy" "networkpolicies")) }}
 {{- $np := $componentValues.networkPolicy | default dict }}
 {{- $labelCtx := dict "svc" $svc "cmp" $cmp "env" $env "Values" .Values "Release" .Release "Chart" .Chart }}
+
+{{- include "networkPolicy.requireOwnName" (dict "root" . "cmp" $cmp "policy" $np) }}
 
 {{- /* Per-component NetworkPolicy. */ -}}
 {{- if and $np (ne (dig "enabled" true $np) false) }}
