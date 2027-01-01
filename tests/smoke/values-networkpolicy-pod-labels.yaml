@@ -1,0 +1,14 @@
+# A component's selectorLabels win over global.extraLabels on the pods and in the
+# policy, so the policy still matches. Other extra labels do not matter to it.
+# An entry of networkPolicies without a value is no policy, so its name is free.
+# want: podSelector: matchLabels: app.kubernetes.io/name: "own" app.kubernetes.io/component: report app.kubernetes.io/instance: smoke policyTypes: - Ingress - Egress
+render: [[chart.cronjob, report], [chart.networkpolicy, report]]
+global:
+  image: { repository: ghcr.io/example/app, tag: "1.0.0" }
+  extraLabels: { app.kubernetes.io/name: platform, team: platform }
+cronjobs:
+  report:
+    schedule: "0 3 * * *"
+    selectorLabels: { app.kubernetes.io/name: own }
+    networkPolicy: { policyTypes: [Ingress, Egress] }
+networkPolicies: { report: }

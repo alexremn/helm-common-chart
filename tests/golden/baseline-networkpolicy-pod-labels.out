@@ -1,0 +1,73 @@
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: report
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: "own"
+    app.kubernetes.io/component: report
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+    team: "platform"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "own"
+      app.kubernetes.io/component: report
+      app.kubernetes.io/instance: smoke
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# Source: common-smoke/templates/all.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+  labels:
+    helm.sh/chart: common-smoke-0.1.0
+    app.kubernetes.io/name: "own"
+    app.kubernetes.io/component: report
+    helm.sh/environment: "default"
+    app.kubernetes.io/instance: smoke
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: "7.8.9"
+    team: "platform"
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: "Forbid"
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            helm.sh/chart: common-smoke-0.1.0
+            app.kubernetes.io/name: "own"
+            app.kubernetes.io/component: report
+            helm.sh/environment: "default"
+            app.kubernetes.io/instance: smoke
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/version: "7.8.9"
+            team: "platform"
+        spec:
+          containers:
+            - name: report
+              image: ghcr.io/example/app:1.0.0
+              imagePullPolicy: "IfNotPresent"
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                  - ALL
+          restartPolicy: "Never"
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          automountServiceAccountToken: false

@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.policyTypes must be a list
+# It counted as unset, which left egress unrestricted.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{}], policyTypes: "" } }

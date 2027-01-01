@@ -1,0 +1,4 @@
+# error: component 'api': networkPolicy.egress must be a list of rules. To deny all egress, leave it out and set policyTypes: [Ingress, Egress]
+# It counted as unset, which left egress unrestricted.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { egress: false } }

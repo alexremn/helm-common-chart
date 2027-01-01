@@ -1,0 +1,5 @@
+# error: component 'api': networkPolicies.api has the same name as the component's own policy
+# Both rendered, and the one applied last replaced the other.
+render: [[chart.networkpolicy, api]]
+api: { networkPolicy: { ingress: [{}] } }
+networkPolicies: { api: { podSelector: {}, policyTypes: [Ingress, Egress] } }
