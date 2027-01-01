@@ -1,0 +1,6 @@
+# error: jobs.web.api: its ServiceAccount "web-api" is also rendered for web_api
+# Two Roles with one name as well: the workload could end up with the permissions of the job.
+renderAll: true
+global: { image: { repository: ghcr.io/example/app, tag: "1.0.0" } }
+web_api: { workloadKind: Deployment, probes: false, rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [get] }] } } }
+jobs: { web.api: { rbac: { role: { rules: [{ apiGroups: [""], resources: [pods], verbs: [delete] }] } } } }

@@ -30,6 +30,7 @@ be rendered twice.
 {{ include "chart.prometheusrule" $shared }}
 {{- $kinds := list "Deployment" "StatefulSet" "DaemonSet" }}
 {{- $identities := list }}
+{{- $names := dict }}
 {{- range $key, $conf := .Values }}
 {{- if kindIs "map" $conf }}
 {{- if and $conf.workloadKind (ne (toString $conf.enabled) "false") }}
@@ -38,9 +39,9 @@ be rendered twice.
 {{- fail (printf "%s.workloadKind %q is unknown. Valid values: %s" $key $kind (join ", " $kinds)) }}
 {{- end }}
 {{- $ctx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "Files" $.Files "cmp" $key "omitDisabled" true }}
-{{- include "chart.all.requireKey" (dict "ctx" $ctx "path" $key) }}
+{{- include "chart.all.requireOwnName" (dict "ctx" $ctx "holder" "workload" "path" $key "names" $names) }}
 {{- $identities = append $identities $key }}
-{{ include "chart.all.identity" (dict "ctx" $ctx "component" $conf) }}
+{{ include "chart.all.identity" (dict "ctx" $ctx "component" $conf "path" $key "names" $names) }}
 {{- if not $.Values.configs }}
 {{- $dicts := print (include "config.dict.common" $ctx) (include "config.dict.environment" (dict "root" $ctx "env" (include "common.environment" $ctx | trim))) | trim }}
 {{- if or $dicts (default dict $conf.configmap).data }}
@@ -84,13 +85,12 @@ be rendered twice.
 {{- $conf = default dict $conf }}
 {{- if ne (toString $conf.enabled) "false" }}
 {{- $ctx := dict "Values" $.Values "Release" $.Release "Chart" $.Chart "Files" $.Files "cmp" $key "omitDisabled" true }}
-{{- include "chart.all.requireKey" (dict "ctx" $ctx "path" (printf "%s.%s" $holder $key)) }}
+{{- include "chart.all.requireOwnName" (dict "ctx" $ctx "holder" $holder "path" (printf "%s.%s" $holder $key) "names" $names) }}
 {{- include "networkPolicy.requireName" (dict "path" (printf "%s.%s: " $holder $key) "map" $conf "key" "networkPolicy" "names" (list "networkpolicy" "networkpolicies")) }}
 {{- /* Components of the same name share one identity, that of the first (common.component.values). */}}
 {{- $identityKeys := list "serviceAccount" "rbac" "rbacCluster" "networkPolicy" }}
 {{- $own := dict }}
 {{- $read := dict }}
-{{- $_ := include "common.componentName" $ctx }}
 {{- $source := include "common.component.values" $ctx | fromYaml }}
 {{- range $identityKeys }}
 {{- if hasKey $conf . }}{{ $_ := set $own . (index $conf .) }}{{- end }}
@@ -101,7 +101,7 @@ be rendered twice.
 {{- end }}
 {{- if not (has $key $identities) }}
 {{- $identities = append $identities $key }}
-{{ include "chart.all.identity" (dict "ctx" $ctx "component" $conf) }}
+{{ include "chart.all.identity" (dict "ctx" $ctx "component" $conf "path" (printf "%s.%s" $holder $key) "names" $names) }}
 {{- end }}
 {{ include $entrypoint $ctx }}
 {{- end }}
@@ -112,24 +112,47 @@ be rendered twice.
 {{/*
 Values are read from the "_" form of a key. common.componentName fails when only
 the "-" form exists; when another component has the "_" form, this one would
-render with the values of that one, or with none.
+render with the values of that one, or with none. Two keys can also get one
+name, such as `web_api` and `web.api`: the objects of one would replace the
+other's. A job may share the name of a workload.
+Parameters: ctx, holder (what the name has to be unique among), path (the key as
+written), names (dict that collects the names)
 */}}
-{{- define "chart.all.requireKey" -}}
+{{- define "chart.all.requireOwnName" -}}
 {{- $key := include "common.cmp.valuesKey" .ctx.cmp -}}
+{{- $name := include "common.componentName" .ctx -}}
+{{- if eq .holder "cronjobs" }}{{- $name = include "common.safeName" (dict "name" .ctx.cmp "maxLength" 52) | trim }}{{- end -}}
 {{- if ne $key .ctx.cmp -}}
-{{- $_ := include "common.componentName" .ctx -}}
 {{- fail (printf "%s: its values are read from the key %q, which the values also have. Rename one of the two" .path $key) -}}
 {{- end -}}
+{{- $id := printf "%s/%s" .holder $name -}}
+{{- if hasKey .names $id -}}
+{{- fail (printf "%s: renders under the name %q, as %s does, so one would replace the other. Rename one of the two" .path $name (index .names $id)) -}}
+{{- end -}}
+{{- $_ := set .names $id .path -}}
 {{- end -}}
 
 {{/*
 What a component is and may do: ServiceAccount (when its pod names one), RBAC
-and NetworkPolicy.
+and NetworkPolicy. Two components of one name, such as `web` and `jobs.Web`,
+must not render the same object twice.
 */}}
 {{- define "chart.all.identity" -}}
+{{- $objects := "" }}
 {{- if include "common.serviceAccount" (dict "component" .component "root" .ctx "cmp" .ctx.cmp) | trim }}
-{{ include "chart.serviceaccount" .ctx }}
+{{- $objects = printf "\n%s" (include "chart.serviceaccount" .ctx) }}
 {{- end }}
-{{ include "chart.rbac.component" .ctx }}
-{{ include "chart.networkpolicy.component" .ctx }}
+{{- $objects = printf "%s\n%s\n%s" $objects (include "chart.rbac.component" .ctx) (include "chart.networkpolicy.component" .ctx) }}
+{{- $name := include "common.componentName" .ctx }}
+{{- range splitList "\n---" $objects }}
+{{- $object := fromYaml . }}
+{{- if $object.kind }}
+{{- $id := printf "%s/%s/%s" $name $object.kind $object.metadata.name }}
+{{- if hasKey $.names $id }}
+{{- fail (printf "%s: its %s %q is also rendered for %s. Rename one of the two" $.path $object.kind $object.metadata.name (index $.names $id)) }}
+{{- end }}
+{{- $_ := set $.names $id $.path }}
+{{- end }}
+{{- end }}
+{{- $objects }}
 {{- end -}}

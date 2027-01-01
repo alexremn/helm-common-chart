@@ -1,4 +1,5 @@
-# error: is read from the key "db_migrate"
+# error: is read from the key "db_migrate", but the values only have "db-migrate". Rename the key
+# not: subchart
 renderAll: true
 global: { image: ghcr.io/example/app:1.0.0 }
 jobs: { db-migrate: { serviceAccount: {} } }

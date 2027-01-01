@@ -108,7 +108,8 @@ in a single helper.
 {{- end -}}
 {{- end -}}
 {{- if and $dashed (not $found) -}}
-{{- fail (printf "component %q is read from the key %q, but the values only have %q. Rename the key (if it belongs to a subchart, add an empty %q)" $cmp $key $cmp $key) -}}
+{{- $hint := ternary "" (printf " (if it belongs to a subchart, add an empty %q)" $key) (default false .omitDisabled) -}}
+{{- fail (printf "component %q is read from the key %q, but the values only have %q. Rename the key%s" $cmp $key $cmp $hint) -}}
 {{- end -}}
 {{- end -}}
 {{- include "common.safeName" (dict "name" (required "Component name is required" .cmp)) | trim -}}
